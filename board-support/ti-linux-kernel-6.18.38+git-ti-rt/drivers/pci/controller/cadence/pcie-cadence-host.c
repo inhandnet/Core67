@@ -12,6 +12,7 @@
 #include <linux/platform_device.h>
 
 #include "pcie-cadence.h"
+#include "../../pci.h"
 
 #define LINK_RETRAIN_TIMEOUT HZ
 
@@ -181,6 +182,13 @@ static int cdns_pcie_host_start_link(struct cdns_pcie_rc *rc)
 	 */
 	if (!ret && rc->quirk_retrain_flag)
 		ret = cdns_pcie_retrain(pcie);
+
+	/*
+	 * PCIe r6.0 sec 6.6.1: above 5.0 GT/s, wait 100 ms after the link
+	 * training before the first configuration request.
+	 */
+	if (!ret && of_pci_get_max_link_speed(pcie->dev->of_node) > 2)
+		msleep(PCIE_RESET_CONFIG_WAIT_MS);
 
 	return ret;
 }
