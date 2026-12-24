@@ -565,7 +565,7 @@ AM6734 暂不提供工厂锁定，构建脚本会拒绝启用它。镜像内是�
 | 功能 | 配置 |
 | --- | --- |
 | 内存 | 1 GiB LPDDR4，起始地址 `0x80000000` |
-| 存储 | `mmc0` eMMC、`mmc1` SD 卡、`mmc2` SDIO Wi-Fi |
+| 存储 | `mmc0` eMMC、`mmc1` SD 卡、`mmc2` SDIO Wi-Fi。SD 卡和 U 盘可用 FAT32、exFAT 或 ext4。 |
 | 调试串口 | UART0，`ttyS2`，115200 8N1 |
 | 串口 | 八路 RS-485：`ttyS0`、`ttyS1` 和 `ttyS3` 至 `ttyS8` |
 | 以太网 | 一个 10/100/1000 Mbps RGMII 网口；一个 100 Mbps 端口，接核心板上的五口交换机 |

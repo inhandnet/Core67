@@ -565,7 +565,7 @@ This table describes the software configuration. Confirm the module revision, th
 | Function | Configuration |
 | --- | --- |
 | Memory | 1 GiB LPDDR4 at `0x80000000` |
-| Storage | `mmc0` eMMC, `mmc1` SD card, `mmc2` SDIO Wi-Fi |
+| Storage | `mmc0` eMMC, `mmc1` SD card, `mmc2` SDIO Wi-Fi. SD cards and USB sticks can use FAT32, exFAT or ext4. |
 | Debug console | UART0, `ttyS2`, 115200 8N1 |
 | Serial ports | Eight RS-485 ports: `ttyS0`, `ttyS1` and `ttyS3` to `ttyS8` |
 | Ethernet | One 10/100/1000 Mbps RGMII port. One 100 Mbps port to the five-port switch on the module. |
