@@ -1,0 +1,640 @@
+# Core67 SDK
+
+映翰通 Core67 核心板（SOM）和 Core67-EVM 开发底板的板级支持包，采用 TI AM6734 处理器。
+
+[English](README.md) · [下载与变更记录](https://github.com/inhandnet/Core67/releases) · [参与开发](CONTRIBUTING.md) · [发布流程](RELEASING.md) · [安全问题反馈](SECURITY.md)
+
+> **警告：** 插着验签通过的 SDFLASH 卡上电，会直接清除 eMMC 用户区，没有二次确认。操作前请先阅读[第 5 节](#5-构建与烧录固件)。
+
+---
+
+## 目录
+
+- [1. 概述](#1-概述)
+  - [1.1 组件](#11-组件)
+  - [1.2 目录结构](#12-目录结构)
+  - [1.3 版本号](#13-版本号)
+- [2. 环境搭建](#2-环境搭建)
+  - [2.1 主机系统要求](#21-主机系统要求)
+  - [2.2 克隆仓库](#22-克隆仓库)
+  - [2.3 安装主机依赖](#23-安装主机依赖)
+  - [2.4 工具链](#24-工具链)
+  - [2.5 基础根文件系统](#25-基础根文件系统)
+- [3. U-Boot 与启动固件](#3-u-boot-与启动固件)
+  - [3.1 相关文件](#31-相关文件)
+  - [3.2 编译启动固件](#32-编译启动固件)
+  - [3.3 编译产物](#33-编译产物)
+- [4. Linux 内核](#4-linux-内核)
+  - [4.1 相关文件](#41-相关文件)
+  - [4.2 编译内核与模块](#42-编译内核与模块)
+  - [4.3 检查设备树修改](#43-检查设备树修改)
+  - [4.4 校验组件](#44-校验组件)
+  - [4.5 不同改动的构建要求](#45-不同改动的构建要求)
+- [5. 构建与烧录固件](#5-构建与烧录固件)
+  - [5.1 构建固件](#51-构建固件)
+  - [5.2 构建产物](#52-构建产物)
+  - [5.3 制作 SDFLASH 卡](#53-制作-sdflash-卡)
+  - [5.4 已安装 A/B 启动器时烧录](#54-已安装-ab-启动器时烧录)
+  - [5.5 烧录空板或替换其他固件](#55-烧录空板或替换其他固件)
+  - [5.6 从旧启动器迁移](#56-从旧启动器迁移)
+- [6. 分区布局](#6-分区布局)
+- [7. 首次启动与登录](#7-首次启动与登录)
+  - [7.1 首次登录](#71-首次登录)
+  - [7.2 网络与状态命令](#72-网络与状态命令)
+  - [7.3 启动日志说明](#73-启动日志说明)
+- [8. 系统升级](#8-系统升级)
+- [9. 安全配置](#9-安全配置)
+  - [9.1 安全策略](#91-安全策略)
+  - [9.2 签名密钥](#92-签名密钥)
+  - [9.3 更换存量设备的密钥](#93-更换存量设备的密钥)
+  - [9.4 工厂锁定](#94-工厂锁定)
+- [10. 硬件参考](#10-硬件参考)
+- [11. 独立 SD 开发镜像](#11-独立-sd-开发镜像)
+  - [11.1 编译组件](#111-编译组件)
+- [12. 本地检查与发布](#12-本地检查与发布)
+- [13. 常见问题](#13-常见问题)
+
+---
+
+## 1. 概述
+
+Core67-EVK 套件由 Core67 核心板和 Core67-EVM 开发底板组成。本 SDK 面向 AM6734（四个 Arm Cortex-A53 核和三个 Cortex-R5F 核）、1 GiB LPDDR4 和 8 GB eMMC。AM6734 有实时核，没有 AI 加速器、GPU 和视频编解码器。
+
+正式版本的适用硬件、验证状态和校验值请查看 [Releases](https://github.com/inhandnet/Core67/releases)。发布说明里没有板测结果的固件，还没有上板运行过。产品使用指南另行维护。
+
+### 1.1 组件
+
+- **启动固件**：TF-A 2.15、OP-TEE 4.10 和 U-Boot 2026.01，均从源码构建
+- **Linux 内核**：TI Linux RT 6.18.38 和 Core67 设备树
+- **根文件系统**：Debian 13（arm64），支持 Wi-Fi、蜂窝网络、CAN、GPIO 和 Docker
+- **固件镜像**：SD 安装盘、eMMC 镜像和签名的 A/B 升级包
+- **安全功能**：启动链签名、dm-verity、可配置的登录策略和审计日志
+
+### 1.2 目录结构
+
+```
+Core67/
+├── board-support/      # TF-A、OP-TEE、U-Boot、内核源码和 TI 固件
+├── configs/            # 内核配置片段和 security.toml
+├── filesystem/         # 基础软件包清单、系统文件、initramfs、SD 安装器
+├── layout/             # A/B 分区布局
+├── rootfs/             # 账号设置
+├── scripts/            # 构建、镜像、签名和检查入口
+├── tests/              # 主机端测试
+├── .github/workflows/  # CI 和发布检查
+└── .githooks/          # 提交信息检查
+```
+
+构建入口集中在 `scripts/`，本 SDK 没有顶层 Makefile。
+
+> **说明：** 映翰通核心板产品使用相同的命令、升级方式、配置路径和构建入口。共用名称以 `som` 开头，只有型号、主机名和镜像文件名等产品信息不同。
+
+### 1.3 版本号
+
+| 项目 | 版本 | 查看位置 |
+| --- | --- | --- |
+| 固件 | `V1.0.0` | 文件名、`/etc/som-release` 或 `sudo somctl status` |
+| U-Boot | `2026.01-core67-1.0.0` | 串口最先输出的几行 |
+
+`VER` 设置固件版本。`LOADER_VERSION` 设置 U-Boot 版本后缀，默认为 `1.0.0`。本地测试构建可加 `-devN` 后缀，例如 `V1.0.0-dev1`。
+
+---
+
+## 2. 环境搭建
+
+### 2.1 主机系统要求
+
+| 项目 | 要求 |
+| --- | --- |
+| 操作系统 | Ubuntu 24.04 LTS（x86_64） |
+| 文件系统 | 区分大小写，支持符号链接 |
+| 路径 | 源码、工具和输出路径不能有空格 |
+| 权限 | 使用普通用户构建。安装软件包和组装根文件系统时使用 sudo。 |
+
+使用 Bash 和系统自带的 Python，并退出 Python 虚拟环境。
+
+### 2.2 克隆仓库
+
+生成变更记录需要完整的 Git 历史。
+
+```bash
+git clone https://github.com/inhandnet/Core67.git
+cd Core67
+git config --local core.hooksPath .githooks
+git config --local commit.template .github/commit-template.txt
+```
+
+除非另有说明，以下命令均在仓库根目录运行。
+
+### 2.3 安装主机依赖
+
+请先审阅软件包脚本再运行。第二个脚本编译制作升级包所需的 RAUC 1.13 主机工具：
+
+```bash
+cat scripts/ci-prepare-host.sh
+bash scripts/ci-prepare-host.sh
+export RAUC=$(bash scripts/setup-rauc.sh "$PWD/out/rauc")
+```
+
+在新终端中复用 RAUC 时，运行 `export RAUC="$PWD/out/rauc/bin/rauc"`。
+
+### 2.4 工具链
+
+安装脚本会下载 Arm GNU Toolchain 15.2.Rel1 的两个版本：AArch64 版，以及第一级启动程序所用的 Cortex-R5F 版。两者都校验 SHA-256：
+
+```bash
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+gcc=$(bash scripts/setup-toolchain.sh "$PWD/out/compiler")
+export CROSS_COMPILE="${gcc%gcc}"
+"${CROSS_COMPILE}gcc" -dumpmachine
+"${CROSS_COMPILE}gcc" -dumpfullversion
+```
+
+预期输出 `aarch64-none-linux-gnu` 和 15.2.x 版本。构建时会自动找到装在旁边的 Cortex-R5F 编译器，只有把它放到别处时才需要设置 `CROSS_COMPILE_R5`。在新终端中复用已安装的编译器：
+
+```bash
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export CROSS_COMPILE="$PWD/out/compiler/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-linux-gnu/bin/aarch64-none-linux-gnu-"
+```
+
+> **说明：** 离线安装时，把两个 Arm 原始压缩包的路径写在 `setup-toolchain.sh` 的目录参数后面。离线编译启动固件时，将 `SOM_FIXTURE_CACHE` 设为存放公开输入文件的目录，文件列表见 [prepare-dev-inputs.sh](scripts/prepare-dev-inputs.sh)。两者都会按固定摘要校验。
+
+### 2.5 基础根文件系统
+
+Debian 13 arm64 基础压缩包 `filesystem/debian/debian13-arm64-base.tar.zst` 使用 Git LFS 存储。克隆后下载：
+
+```bash
+git lfs install --skip-repo
+git lfs pull
+```
+
+需要更换软件包时，修改[软件包清单](filesystem/debian/packages.list)，再到能联网、装有 `mmdebstrap` 和 AArch64 QEMU binfmt 的隔离主机上运行[构建脚本](filesystem/debian/build.sh)，然后将 `BASE` 设为新压缩包的路径：
+
+```bash
+sudo bash filesystem/debian/build.sh "$HOME/som-inputs/new-base.tar.zst"
+```
+
+Debian 软件包会更新，新压缩包的摘要也会变化。更新 `base.sha256` 前，请检查其中的账号、权限、固件和许可证。不要只为通过校验而修改摘要。
+
+---
+
+## 3. U-Boot 与启动固件
+
+[第 5.1 节](#51-构建固件)的完整构建已包含这些步骤。本节用于单独检查启动固件的改动。
+
+### 3.1 相关文件
+
+| 文件 | 说明 |
+| --- | --- |
+| `board-support/ti-u-boot-2026.01+git/configs/j722s_evm_{a53,r5}_defconfig` | 两级启动程序的 U-Boot 基础配置 |
+| `board-support/ti-u-boot-2026.01+git/board/ti/j722s/` | Core67 启动流程、模块身份和环境变量 |
+| `board-support/ti-u-boot-2026.01+git/arch/arm/dts/k3-j722s-evm-u-boot.dtsi` | U-Boot 设备树补充 |
+| `board-support/ti-u-boot-2026.01+git/arch/arm/dts/k3-j722s-ddr-core67-lp4-1gb-3733.dtsi` | LPDDR4 参数，由第一级启动程序使用 |
+| `board-support/trusted-firmware-a-2.15+git/` | TF-A 源码 |
+| `board-support/optee-os-4.10.0+git/` | OP-TEE 源码 |
+| `board-support/prebuilt-images/` | 三件固定摘要的 TI 固件 |
+
+为便于和上游对比，保留了 TI EVM 文件名。产物不适用于 TI 原厂评估板。
+
+> **说明：** 第一级启动程序在 Linux 启动前初始化内存，其 LPDDR4 寄存器表只适用于 1 GiB 核心板。更换内存规格时，只改 Linux 内存节点无法完成适配。
+
+### 3.2 编译启动固件
+
+按第 2.4 节设置工具链，并选择新的输出目录：
+
+```bash
+export OUT="$PWD/out/steps-1"
+export JOBS=4
+mkdir -p "$OUT"
+bash scripts/prepare-dev-inputs.sh "$OUT/fixtures"
+bash scripts/build-atf.sh
+bash scripts/build-optee.sh
+u="$PWD/board-support/ti-u-boot-2026.01+git"
+bash scripts/build-uboot.sh "$u" "$OUT/uboot" AM6734
+/usr/bin/python3 -I scripts/check-uboot.py "$OUT/uboot" AM6734
+bash scripts/build-boot.sh
+```
+
+以上命令生成不带 A/B 启动流程的启动器，用来检查组件。A/B 启动器使用 [build-ab-uboot.sh](scripts/build-ab-uboot.sh)，由完整固件构建流程打包。
+
+### 3.3 编译产物
+
+| `$OUT/boot` 下的文件 | 说明 |
+| --- | --- |
+| `tiboot3.bin` | Cortex-R5F SPL、TI system firmware、板级配置和证书 |
+| `tispl.bin` | BL31、BL32、TI device manager、SPL 及其设备树，每个部件都带证书 |
+| `u-boot.img` | U-Boot、U-Boot 设备树和 FIT 摘要 |
+
+---
+
+## 4. Linux 内核
+
+### 4.1 相关文件
+
+设备树位于 `board-support/ti-linux-kernel-6.18.38+git-ti-rt/arch/arm64/boot/dts/ti/`：
+
+| 文件 | 说明 |
+| --- | --- |
+| `k3-j722s-core67.dtsi` | 两份设备树共用的核心板硬件 |
+| `k3-j722s-evm.dts` | 完整的 Core67-EVM 设备树 |
+| `k3-j722s-core67.dts` | SD 安装器使用的核心板设备树 |
+
+构建时依次应用 `defconfig`、`ti_arm64_prune.config`、`ti_rt.config`、[hardware.config](configs/hardware.config) 和 [runtime.config](configs/runtime.config)。需要长期保留的配置改动应写入最后两个文件之一。
+
+### 4.2 编译内核与模块
+
+在第 3.2 节使用的终端中继续执行：
+
+```bash
+bash scripts/build-linux.sh
+dtb="$OUT/linux/arch/arm64/boot/dts/ti/k3-j722s-evm.dtb"
+/usr/bin/python3 -I scripts/check-linux.py "$dtb" AM6734
+cat "$OUT/linux/include/config/kernel.release"
+```
+
+| `$OUT/linux` 下的文件 | 说明 |
+| --- | --- |
+| `arch/arm64/boot/Image` | 内核镜像 |
+| `arch/arm64/boot/dts/ti/k3-j722s-{evm,core67}.dtb` | Core67 设备树 |
+| `modules.order`、`**/*.ko` | 模块清单和内核模块 |
+
+### 4.3 检查设备树修改
+
+以下命令只在单独目录中编译设备树，结果不能用于组装镜像。
+
+```bash
+(
+  set -e
+  export OUT="$PWD/out/dtb-only"
+  bash scripts/build-linux.sh dtb
+  /usr/bin/python3 -I scripts/check-linux.py \
+    "$OUT/linux/arch/arm64/boot/dts/ti/k3-j722s-evm.dtb" AM6734
+)
+```
+
+### 4.4 校验组件
+
+```bash
+bash scripts/check-components.sh "$OUT"
+(cd "$OUT" && sha256sum --check --quiet components.sha256)
+```
+
+带 `--quiet` 的命令成功时没有输出，请确认退出码为 0。
+
+### 4.5 不同改动的构建要求
+
+| 改动类型 | 生成新固件所需步骤 |
+| --- | --- |
+| 设备树、内核源码或配置 | 换新 `OUT` 完整构建 |
+| DDR、TF-A、OP-TEE 或 U-Boot | 换新 `OUT` 完整构建 |
+| 启动器版本、TA 公钥、工厂锁定或分区布局 | 换新 `OUT` 完整构建 |
+| 系统文件、服务或 `security.toml` 策略 | 沿用 `OUT`，换新 `BUILD_DIR` 后执行 `build-ab.sh images` |
+
+---
+
+## 5. 构建与烧录固件
+
+### 5.1 构建固件
+
+SDK 默认使用 TI 公开的 `custMpk` 开发密钥签名。未设置 `KEYS` 时，启动链、FIT 镜像和 RAUC 都使用该密钥。OP-TEE 可信应用使用独立密钥。开发密钥目录为 `${XDG_CACHE_HOME:-$HOME/.cache}/core67/ti-dev`。
+
+> **安全说明：** TI 开发私钥是公开的，无法证明固件由谁构建。默认镜像用于评估和开发。产品出货前，请按[第 9.2 节](#92-签名密钥)换成自己的密钥。禁止将 TI 密钥用于生产或烧写 eFuse。
+
+每次完整构建都使用新的 `OUT`：
+
+```bash
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export CROSS_COMPILE="$PWD/out/compiler/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-linux-gnu/bin/aarch64-none-linux-gnu-"
+export RAUC="$PWD/out/rauc/bin/rauc"
+unset BASE KEYS BUILD_DIR FACTORY_RECORD POLICY SDFLASH_LEGACY_PREFIX LOADER_VERSION
+export OUT="$HOME/som-build-01"
+export VER=V1.0.0 JOBS=4
+bash scripts/build-ab.sh
+(cd "$OUT/build/package/images" && sha256sum -c SHA256SUMS)
+```
+
+只修改策略或根文件系统时，保留 `OUT`、`BASE`、`VER` 和已有的 `KEYS` 设置，换用新的 `BUILD_DIR` 重新生成镜像：
+
+```bash
+export BUILD_DIR="$HOME/som-images-02"
+export POLICY="$PWD/configs/security.toml"
+bash scripts/build-ab.sh images
+(cd "$BUILD_DIR/package/images" && sha256sum -c SHA256SUMS)
+```
+
+### 5.2 构建产物
+
+| 文件 | 用途 |
+| --- | --- |
+| `Core67-SDFLASH-*.img.xz` | SD 卡安装盘。校验板型、目标介质和载荷后写入 eMMC。 |
+| `Core67-BURN-*.img` | eMMC 用户区初始镜像，SDFLASH 内含同一份镜像。 |
+| `Core67-*.raucb` | 签名升级包，适用于已使用本 A/B 布局的系统 |
+| `SHA256SUMS` | 用于发现传输错误的校验值 |
+
+构建过程会校验分区表、U-Boot 环境、启动证书、FIT 签名、dm-verity 和 RAUC 内容。`PENDING-VALIDATION.txt` 表示该构建尚未经过板测。
+
+### 5.3 制作 SDFLASH 卡
+
+写卡会清除整张卡。对比插卡前后的 `lsblk` 输出，将 `/dev/sdX` 替换为整张卡的设备名，不要使用分区名：
+
+```bash
+lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS
+sudo umount /dev/sdX?*
+xz -dc Core67-SDFLASH-*.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+sync
+```
+
+如果卡没有挂载，`umount` 会报错，可以继续。也可以用 Armbian Imager（**Use Custom Image**）或 balenaEtcher 直接写入 `.img.xz` 文件。
+
+**可选：先改好设置。** 写完卡以后，在电脑上（Windows 也可以）打开 `SDFLASH` 盘，用文本编辑器修改 [sysconfig.txt](rootfs/sysconfig.txt)，可以设置用户名、密码、SSH 公钥、主机名和时区。不要改文件名，改完安全弹出。安装程序会把它带进新系统，第一次开机读取后删除。卡上的那份会保留，保存或转交安装卡之前，请删掉里面的密码。
+
+### 5.4 已安装 A/B 启动器时烧录
+
+> **警告：** 此操作会清除 eMMC 用户区，请先备份数据。SDFLASH 也能重装相同或更旧的版本，请妥善保管安装卡。
+
+1. 连接 UART0，参数为 115200 8N1。断电插卡，再上电。
+2. 确认串口出现以下内容：
+
+   ```
+   startup: boot medium eMMC (mmc0)
+   startup: checking SD for flasher.itb
+   SDFLASH card; starting the flasher
+   ```
+
+3. 保持供电，直到出现 `done:` 和 `written to the eMMC`。
+4. 拔出 SD 卡，板子会自动从 eMMC 重启。
+
+无卡或插入普通数据卡不影响 eMMC 启动。安装器签名被拒绝时，U-Boot 会输出 `SDFLASH card not used` 并继续从 eMMC 启动。如果 ROM 是从 SD 卡启动的，U-Boot 会停止启动，30 秒后重启板子。
+
+### 5.5 烧录空板或替换其他固件
+
+eMMC 为空，或板上启动器不检查 SD 卡时，使用本方法。启动模式由核心板固定，没有跳线。芯片先从 eMMC 启动；eMMC 上没有启动器时，应转到 SD 卡启动。
+
+> **警告：** 本流程还没有上板验证。如果核心板没有转到 SD 卡，执行第 1 步后将无法启动。只有发布说明写明已测试本流程，或者有别的办法恢复 eMMC 时，才擦除启动器。
+
+1. 如果板上已有其他固件，请先备份数据，再在正在运行的系统里擦除它的启动器。先用 `lsblk` 确认 `mmcblk0` 是 eMMC。执行下面的命令后，板子只能从 SD 卡启动：
+
+   ```bash
+   sudo dd if=/dev/zero of=/dev/mmcblk0 bs=1M count=16 conv=fsync
+   ```
+
+   eMMC 为空时跳过这一步。
+2. 完全断电，插卡后上电。确认 U-Boot 版本为 `1.0.0`，并出现以下内容：
+
+   ```
+   Trying to boot from MMC2
+   startup: boot medium SD card (mmc1)
+   SDFLASH card; starting the flasher
+   ```
+
+3. 等待出现 `done:` 和 `written to the eMMC`。
+4. 拔出 SD 卡，板子会自动从 eMMC 重启。
+5. 确认出现 `startup: boot medium eMMC (mmc0)` 和新固件版本。
+
+安装器只使用核心板硬件，因此型号显示为 `InHand Core67 (core only)`。安装后的系统显示 `InHand Core67 on Core67-EVM`。
+
+### 5.6 从旧启动器迁移
+
+如果旧启动器报 `installer boot required`，请查看串口中的 `Kernel command line`。安装器默认只接受 `som.flasher=1`。迁移获批后，将 `SDFLASH_LEGACY_PREFIX` 设为旧参数中 `.flasher=1` 前的部分，重新构建，完成后取消该变量。
+
+> **警告：** 插着此卡上电后，旧启动器可能立即擦除 eMMC。
+
+---
+
+## 6. 分区布局
+
+eMMC 布局由 [layout.toml](layout/layout.toml) 定义：
+
+| 分区 | 起始位置 | 大小 | 内容 |
+| --- | ---: | ---: | --- |
+| `loader` | 1 MiB | 15 MiB | `tiboot3.bin`、`tispl.bin`、`u-boot.img` |
+| `boot_a` | 16 MiB | 32 MiB | A 槽签名 FIT |
+| `rootfs_a` | 48 MiB | 384 MiB | A 槽只读 EROFS 和 dm-verity 数据 |
+| `boot_b` | 432 MiB | 32 MiB | B 槽签名 FIT |
+| `rootfs_b` | 464 MiB | 384 MiB | B 槽只读 EROFS 和 dm-verity 数据 |
+| `audit` | 848 MiB | 32 MiB | 审计日志 |
+| `persist` | 880 MiB | 32 MiB | 持久化系统数据 |
+| `userdata` | 912 MiB | 剩余空间 | 可写系统层和用户数据 |
+
+初始镜像的分区表只有 `loader`，U-Boot 会在首次启动时添加其他分区。A 槽初始为已确认系统，B 槽为空。
+
+---
+
+## 7. 首次启动与登录
+
+### 7.1 首次登录
+
+系统在第一次开机时自动完成设置，不需要串口，也不用重启。初始账号：
+
+| 用户名 | 初始密码 |
+| --- | --- |
+| `debian` | `123456` |
+
+1. 用 UART0（115200 8N1）或 SSH 登录。第二个网口的地址固定为 `192.168.4.100`，可以直连电脑。在这款核心板上，它是一个带五路网口的交换机：`ssh debian@192.168.4.100`。
+2. 输入初始密码。系统会要求再输入一次当前密码，然后设置新密码。新密码至少 12 个字符，并包含小写字母、大写字母、数字、符号中的至少三类。
+3. 用 SSH 改完密码后，连接会断开，请用新密码重新登录。
+
+改密码之前，初始密码不能进入命令行，不能执行命令，也不能传输文件。在 `sysconfig.txt`（[第 5.3 节](#53-制作-sdflash-卡)）里设置了符合要求的密码时，直接使用该密码，没有这一步。不符合要求的密码，首次登录时也必须修改。
+
+> **警告：** 初始密码是公开的，谁先登录，谁就能设置新密码。请在直连或可信的网络里完成首次登录，或者在安装前用 `sysconfig.txt` 设好自己的密码。
+
+`sysconfig.txt` 有错误时，串口会提示，并使用默认设置。每块板会生成自己的 SSH 主机密钥，root 保持锁定。
+
+### 7.2 网络与状态命令
+
+| 接口 | 默认配置 |
+| --- | --- |
+| 第一网口 | IPv4 DHCP |
+| 第二网口（交换机） | 静态地址 `192.168.4.100/24`，无默认路由 |
+| 蜂窝模组 | 插入支持的模组和 SIM 卡后自动拨号。APN 按 SIM 卡运营商选择，优先使用以太网。 |
+
+以下命令只读取系统状态：
+
+```bash
+sudo somctl status
+sudo somctl security
+sudo somctl audit
+nmcli device status
+mmcli -L
+```
+
+> **说明：** 蜂窝数据可能产生费用。如需关闭自动拨号，运行 `sudo nmcli connection modify cellular connection.autoconnect no`。如需手动设置 APN，运行 `sudo nmcli connection modify cellular gsm.auto-config no gsm.apn <apn>`。
+
+Docker 在首次使用时启动。已有容器时，会在开机后自动启动。首个用户默认不加入 `docker` 组。该用户无需 sudo 即可查看日志，使用串口、GPIO、I2C 和 SPI 设备，也可直接运行 `ifconfig` 等诊断命令。修改网络设置可能仍需 sudo。
+
+### 7.3 启动日志说明
+
+串口会保留内核消息和服务状态。以下消息属于预期，不代表故障：
+
+| 消息 | 含义与处理 |
+| --- | --- |
+| `low voltage detected, date/time is not reliable until set` | RTC 曾经断电或从未校时。联网并等待时间同步。Core67-EVM 没有 RTC 电池，每次断电后都会出现。 |
+| `Use random MAC address` | 板上没有出厂身份记录。第一网口使用芯片内置地址，第二网口每次启动使用随机地址。 |
+| `Fixed dependency cycle(s)` | 提示信息，表示内核已处理显示设备之间的引用。 |
+| `Direct firmware load for j722s-mcu-r5f0_0-fw failed`（或 `main`） | 实时核还没有安装固件。安装自己的固件，或忽略这条消息。 |
+| `no interrupt-map found, INTx interrupts not available` | 接有 PCIe 设备时出现。控制器驱动不支持传统中断，NVMe 硬盘使用 MSI，不受影响。 |
+
+用 `date -u` 和 `chronyc tracking` 检查时间。
+
+U-Boot 已关闭网络功能。它从 eMMC 的 boot0 或 boot1 读取序列号和网口地址，再传给 Linux。没有有效记录的板子仍会正常启动。
+
+---
+
+## 8. 系统升级
+
+系统升级使用 [RAUC](https://rauc.io/)。`rauc install` 将升级包写入非活动槽，单独重启后启用新版本：
+
+```bash
+sudo rauc install /path/to/Core67-V1.0.1.raucb
+sudo reboot
+```
+
+重启后检查活动槽和状态：
+
+```bash
+sudo rauc status
+```
+
+> **说明：** `sudo somctl update <升级包>` 是可选的快捷命令，内部运行 `rauc install`，并把结果写入审计日志。`sudo somctl status` 会同时显示固件版本和 RAUC 状态。两种方式都由 RAUC 检查签名、产品和版本。
+
+只有首次设置已完成、挂载正常且 dm-verity 健康，新槽才会被确认。连续三次启动未确认后，下一次启动会回到原来的槽。共享启动器和用户数据不会回退。
+
+- 默认策略禁止安装比当前运行版本更旧的固件，SDFLASH 不受此限制。
+- 旧的独立 SD 系统不能直接安装 `.raucb` 文件。
+- 只有升级包中的 `LOADER_VERSION` 更高时，才会更新共享启动器。
+
+---
+
+## 9. 安全配置
+
+### 9.1 安全策略
+
+编辑 [security.toml](configs/security.toml)，或用 `POLICY` 指定本地副本。策略随系统 initramfs 一起签名。
+
+| 配置段 | 控制内容 |
+| --- | --- |
+| `[ota]` | 降级策略：`current`、`minimum` 或 `none` |
+| `[audit]` | 访问事件日志 |
+| `[ssh]` | SSH 密码登录。关闭前先测试公钥登录和串口登录。 |
+| `[account]` | 密码长度、字符种类和登录失败锁定 |
+| `[provision]` | 工厂锁定，暂未提供 |
+
+审计事件同时写入 journal 和 `/audit/som.log`。日志按 1 MiB 轮转，保留 16 份，不记录 sudo 命令参数。
+
+### 9.2 签名密钥
+
+自定义构建时，将 `KEYS` 设为仓库外的目录，并在构建前检查：
+
+```bash
+export KEYS=/path/to/som-keys
+python3 -IB scripts/sdk-security.py check --keys "$KEYS"
+```
+
+| `KEYS` 下的路径 | 用途 |
+| --- | --- |
+| `boot/custMpk.key`、`boot/custMpk.crt` | 启动链和 SPL，RSA-4096，指数 65537 |
+| `fit/som.key`、`fit/som.crt` | 系统和安装器 FIT，使用另一对 RSA-4096 密钥 |
+| `optee/ta-public.pem` | OP-TEE 可信应用公钥，RSA-3072 或 4096，指数 65537 |
+| `ota/signer.key`、`ota/signer.crt`、`ota/keyring.pem` | RAUC 签名密钥、证书和信任证书 |
+
+不同用途使用不同密钥。目录权限设为 0700，私钥权限设为 0600 或 0400。不要上传私钥、工厂记录或整个输出目录。
+
+[sdk-security.py](scripts/sdk-security.py) 还提供：
+
+- `init-dev`：单独创建 TI 开发密钥目录，FIT 文件名为 `fit/custMpk.key` 和 `fit/custMpk.crt`。
+- `init-test`：创建有效期 30 天的独立测试凭据。
+
+### 9.3 更换存量设备的密钥
+
+- **RAUC**：先用旧密钥签发一个同时信任新旧证书的升级包。验证新签名和回退后，再移除旧证书。
+- **FIT**：两个槽共用一个启动器，因此普通升级会拒绝不同的 FIT 公钥。
+- **启动根密钥**：已锁定的设备始终需要芯片中已烧写的密钥。
+
+### 9.4 工厂锁定
+
+AM6734 暂不提供工厂锁定，构建脚本会拒绝启用它。镜像内是用于未锁定芯片（HS-FS）的 TI 固件，在已锁定的芯片上无法启动。
+
+> **警告：** 芯片锁定不可逆。请勿为了使用这些镜像而用其他工具烧写 eFuse。
+
+---
+
+## 10. 硬件参考
+
+下表列出软件配置。连接设备前，请确认核心板版本、底板版本和接口位置。
+
+| 功能 | 配置 |
+| --- | --- |
+| 内存 | 1 GiB LPDDR4，起始地址 `0x80000000` |
+| 存储 | `mmc0` eMMC、`mmc1` SD 卡、`mmc2` SDIO Wi-Fi |
+| 调试串口 | UART0，`ttyS2`，115200 8N1 |
+| 串口 | 八路 RS-485：`ttyS0`、`ttyS1` 和 `ttyS3` 至 `ttyS8` |
+| 以太网 | 一个 10/100/1000 Mbps RGMII 网口；一个 100 Mbps 端口，接核心板上的五口交换机 |
+| CAN | 六路 CAN FD，`can0` 至 `can5`：四路在芯片内，两路经 SPI 扩展。用 `ls -l /sys/class/net/can*/device` 查看对应关系。 |
+| 无线 | RTL8821CS，SDIO Wi-Fi。EVM 上它的蓝牙与调试串口共用 UART0，没有启用。 |
+| 蜂窝网络 | 支持 EC200M、EC200S 和 EC200G USB 模组 |
+| 显示 | 1024×600 LVDS 屏 |
+| 触摸 | 可选的 I2C 触摸屏 |
+| USB | 一个 USB 3.0 Type-A 主机口。USB 2.0 接在蜂窝模组的 Mini PCIe 插槽上。 |
+| PCIe | M.2 接口，可接 NVMe 硬盘，Gen3 x1 |
+| 音频 | TLV320AIC3106 耳机和麦克风 |
+| SPI | SPI0 连接 SPI NOR Flash |
+| RTC | PCF8563（`rtc0`）、SoC RTC（`rtc1`） |
+| 看门狗 | 芯片内置看门狗，60 秒，由 Linux 启动，因此不覆盖启动器和 Linux 启动初期。在这些阶段卡死时需要重新上电。 |
+| 实时核 | 两个 Cortex-R5F 核可运行自己的固件，通过 remoteproc 和 RPMsg 使用。第三个核运行 TI device manager，它还使用 `0xa13f0000` 至 `0xa13fffff`。第一个核的链接脚本请避开这段地址。 |
+| 未启用 | DSI 显示、摄像头和第二路 LVDS |
+
+不支持休眠。驱动或服务正常运行不能证明接口可用。请在目标底板上逐项测试所需接口。
+
+---
+
+## 11. 独立 SD 开发镜像
+
+Core67 没有直接从 SD 卡运行 Debian 的旧版镜像，请使用第 5 节的 A/B 固件。本节只编译和检查组件，不生成镜像。
+
+### 11.1 编译组件
+
+```bash
+export JOBS=4
+export OUT="$PWD/out/build-1"
+bash scripts/build-bsp.sh
+(cd "$OUT" && sha256sum --check --quiet components.sha256)
+```
+
+---
+
+## 12. 本地检查与发布
+
+提交 PR 前，请运行测试并预览中英文变更记录：
+
+```bash
+/usr/bin/python3 -B -m unittest discover -s tests -v
+/usr/bin/python3 -B scripts/changelog.py --preview --ref HEAD --output out/notes
+cat out/notes/CHANGELOG.en.md
+cat out/notes/CHANGELOG.zh.md
+```
+
+| 流程 | 用途 |
+| --- | --- |
+| [CI](.github/workflows/ci.yml) | 检查提交、运行测试、预览变更记录并编译组件。 |
+| [Release image](.github/workflows/release.yml) | 从源码构建版本标签，生成中英文变更记录并自动发布。手动运行时只构建候选镜像。 |
+| [Record board test](.github/workflows/record-board-test.yml) | 为已发布的镜像补充板测结果。 |
+
+提交标题使用英文约定式格式，例如 `fix(boot): check the module identity`。CI 通过不代表可以发布。
+
+另见 [TI 源码基线](VENDOR_BASELINE.md)和[第三方许可](THIRD-PARTY-NOTICES.md)。
+
+---
+
+## 13. 常见问题
+
+| 现象 | 检查方法 |
+| --- | --- |
+| 输出目录或编译器目录已存在 | 复用编译器，为本次构建换用新的 `OUT` 或 `BUILD_DIR`。 |
+| 编译器目标架构不对 | 检查完整的 `CROSS_COMPILE` 路径，包括末尾的连字符。 |
+| 缺少 Cortex-R5F 编译器 | 用 `setup-toolchain.sh` 安装两个编译器，或设置 `CROSS_COMPILE_R5`。 |
+| 开发输入缺失或被拒绝 | 检查网络，或对照固定摘要核对缓存文件。 |
+| 缺少内核选项 | 检查配置片段，以及生成的 `linux/.config` 中该选项的依赖。 |
+| 设备树、内存或模块不匹配 | 换用新的 `OUT` 完整构建。 |
+| 基础压缩包被拒绝 | 用 `filesystem/debian/base.sha256` 核对摘要。 |
+| 启用的服务清单不一致 | 审阅服务变化，再更新 `filesystem/debian/enabled-units.list`。 |
+| SDFLASH 卡没有生效 | 从串口确认启动器版本和启动介质，再参阅第 5.5 节。 |
