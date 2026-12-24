@@ -20,7 +20,7 @@ digest-pinned public development keys outside the source tree.
 
 | Component | Changes |
 | --- | --- |
-| Linux | One k3-j722s-evm.dts for the carrier and the module, and a module-only tree for the installer. Driver changes shared with Core62L: quieter messages, one locking fix, the Quectel EC200G modem and a touch panel that may be absent. An eMMC erratum (i2312) and the wait after PCIe Gen3 link training. The kernel fragments stay outside the vendor tree. |
+| Linux | One k3-j722s-evm.dts for the carrier and the module, and a module-only tree for the installer. Driver changes shared with Core62L: quieter messages, one locking fix, the Quectel EC200G modem and a touch panel that may be absent. An eMMC erratum (i2312) and the wait after PCIe Gen3 link training. The PMIC driver resumes its I2C bus before the board is switched off. The kernel fragments stay outside the vendor tree. |
 | U-Boot | Reuses the EVM file names for the device tree, configurations, board Kconfig and environment. The A/B boot flow, the module identity and the checks of partition tables and FIT images are shared with Core62L. The R5 SPL gets the LPDDR4 table of the module and holds the watchdog of the PMIC. The loader images are signed. |
 | TF-A | None. |
 | OP-TEE | Leaves out the OTP programming PTA for this platform in plat-k3/conf.mk. Limits DDR registration to the 1 GiB module when CFG_SOM_DDR_SIZE is set. Uses the source-built tee-pager_v2.bin. |

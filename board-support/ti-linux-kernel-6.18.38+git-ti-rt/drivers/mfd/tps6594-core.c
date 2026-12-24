@@ -16,6 +16,7 @@
 #include <linux/interrupt.h>
 #include <linux/module.h>
 #include <linux/of.h>
+#include <linux/pm_runtime.h>
 #include <linux/reboot.h>
 
 #include <linux/mfd/core.h>
@@ -690,6 +691,19 @@ static int tps6594_enable_crc(struct tps6594 *tps)
 	return ret;
 }
 
+/*
+ * The power-off handler runs with interrupts disabled. The clock and power of a
+ * suspended bus controller cannot be switched on then, so do it before.
+ */
+static int tps6594_power_off_prepare(struct sys_off_data *data)
+{
+	struct tps6594 *tps = data->cb_data;
+
+	pm_runtime_get_sync(tps->dev->parent);
+
+	return NOTIFY_DONE;
+}
+
 static int tps6594_power_off_handler(struct sys_off_data *data)
 {
 	struct tps6594 *tps = data->cb_data;
@@ -786,6 +800,12 @@ int tps6594_device_init(struct tps6594 *tps, bool enable_crc)
 	}
 
 	if (of_device_is_system_power_controller(dev->of_node)) {
+		ret = devm_register_sys_off_handler(dev, SYS_OFF_MODE_POWER_OFF_PREPARE,
+						    SYS_OFF_PRIO_DEFAULT,
+						    tps6594_power_off_prepare, tps);
+		if (ret)
+			return dev_err_probe(dev, ret, "Failed to register power-off prepare handler\n");
+
 		ret = devm_register_power_off_handler(tps->dev, tps6594_power_off_handler, tps);
 		if (ret)
 			return dev_err_probe(dev, ret, "Failed to register power-off handler\n");
