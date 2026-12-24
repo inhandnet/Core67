@@ -49,6 +49,7 @@ Board support package for the InHand Core67 system on module (SOM) and the Core6
   - [9.3 Replace Keys on Deployed Systems](#93-replace-keys-on-deployed-systems)
   - [9.4 Factory Provisioning](#94-factory-provisioning)
 - [10. Hardware Reference](#10-hardware-reference)
+  - [10.1 Run Firmware on a Real-Time Core](#101-run-firmware-on-a-real-time-core)
 - [11. Standalone SD Development Image](#11-standalone-sd-development-image)
   - [11.1 Build the Components](#111-build-the-components)
 - [12. Local Checks and Releases](#12-local-checks-and-releases)
@@ -580,10 +581,51 @@ This table describes the software configuration. Confirm the module revision, th
 | SPI | SPI NOR flash on SPI0 |
 | RTC | PCF8563 (`rtc0`), SoC RTC (`rtc1`) |
 | Watchdog | SoC watchdog, 60 seconds. Linux starts it, so it does not cover the boot loader or the early start of Linux. A board that hangs there needs a power cycle. |
-| Real-time cores | Two Cortex-R5F cores for your firmware, through remoteproc and RPMsg. The third one runs the TI device manager, which also uses `0xa13f0000` to `0xa13fffff`. Keep that range free in the linker file of the first core. Reserved for your firmware: `0xa1000000` to `0xa1ffffff` for the first core (`79000000.r5f`), `0xa2000000` to `0xa2ffffff` for the second (`78400000.r5f`), and `0xa5000000` to `0xa6bfffff` as shared memory, as in the TI examples. Firmware that writes to other DDR addresses corrupts Linux. |
+| Real-time cores | Two Cortex-R5F cores for your firmware, through remoteproc and RPMsg. See Section 10.1. |
 | Not enabled | DSI display, cameras and the second LVDS output |
 
 Suspend is not supported. A driver or running service does not prove that an interface works. Test each required interface on the target carrier.
+
+### 10.1 Run Firmware on a Real-Time Core
+
+Two Cortex-R5F cores are free for your firmware. Build it with the TI MCU+ SDK for J722S.
+
+| Core | Name | Firmware started at boot | Memory for firmware |
+| --- | --- | --- | --- |
+| MCU R5F | `79000000.r5f` | `j722s-mcu-r5f0_0-fw` | `0xa1000000` to `0xa1ffffff`, except `0xa13f0000` to `0xa13fffff` |
+| MAIN R5F | `78400000.r5f` | `j722s-main-r5f0_0-fw` | `0xa2000000` to `0xa2ffffff` |
+
+Both cores share `0xa5000000` to `0xa6bfffff`, as in the TI examples. The third core, `78000000.r5f`, runs the TI device manager. Do not change it.
+
+> **Warning:** Use only these addresses. Linux rejects firmware that loads elsewhere, but it cannot stop running firmware from writing to other memory and corrupting Linux.
+
+1. Find the core. The number after `remoteproc` can differ:
+
+   ```bash
+   grep . /sys/class/remoteproc/remoteproc*/name
+   ```
+2. Copy the firmware and start it. This example uses `remoteproc2`:
+
+   ```bash
+   sudo cp my-firmware.xer5f /lib/firmware/
+   echo my-firmware.xer5f | sudo tee /sys/class/remoteproc/remoteproc2/firmware
+   echo start | sudo tee /sys/class/remoteproc/remoteproc2/state
+   ```
+3. Check that `state` shows `running`, then read the log of the firmware:
+
+   ```bash
+   cat /sys/class/remoteproc/remoteproc2/state
+   sudo cat /sys/kernel/debug/remoteproc/remoteproc2/trace0
+   ```
+4. Stop the core:
+
+   ```bash
+   echo stop | sudo tee /sys/class/remoteproc/remoteproc2/state
+   ```
+
+To start firmware at each boot, save it in `/lib/firmware` under the name in the table. To exchange messages with Linux, use RPMsg. Load `rpmsg_ctrl` and `rpmsg_char` for access from an application.
+
+The IPC echo firmware of TI (`ti-ipc/j722s` in ti-linux-firmware) is a quick test: `ipc_echo_test_mcu2_0_release_strip.xer5f` for the MCU core and `ipc_echo_test_mcu3_0_release_strip.xer5f` for the MAIN core. The one for the MCU core also prints its log on `ttyS1`, so disconnect that RS-485 port.
 
 ---
 
@@ -638,3 +680,4 @@ See also the [TI source baseline](VENDOR_BASELINE.md) and [third-party notices](
 | Base archive is rejected | Compare its digest with `filesystem/debian/base.sha256`. |
 | Enabled unit list differs | Review the service change, then update `filesystem/debian/enabled-units.list`. |
 | SDFLASH card is ignored | Check the loader version and boot medium on the serial console, then see Section 5.5. |
+| Real-time core does not stop: `can't stop rproc: -16` | The firmware does not answer the stop request. Restart the board. The TI echo firmware stops responding when the same core is started for the fifth time after a board restart. |
