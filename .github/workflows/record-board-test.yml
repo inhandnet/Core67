@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Record board test
+"on":
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Public version that was tested
+        required: true
+        type: string
+      image_sha256:
+        description: SHA-256 of the SDFLASH .img.xz file that was tested
+        required: true
+        type: string
+      tested:
+        description: Tests that passed, separated by commas
+        required: true
+        type: string
+      not_tested:
+        description: Functions not tested, separated by commas
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+jobs:
+  record:
+    if: github.repository == 'inhandnet/Core67' && github.actor_id == '49704703' && github.triggering_actor == github.actor && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            scripts
+      - name: Add the board test result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          IMAGE_SHA256: ${{ inputs.image_sha256 }}
+          TESTED: ${{ inputs.tested }}
+          NOT_TESTED: ${{ inputs.not_tested }}
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y python3-yaml
+          bash scripts/record-board-test.sh "$VERSION"
