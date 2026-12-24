@@ -368,9 +368,9 @@ sync
 
 ### 5.5 烧录空板或替换其他固件
 
-eMMC 为空，或板上启动器不检查 SD 卡时，使用本方法。启动模式由核心板固定，没有跳线。芯片先从 eMMC 启动；eMMC 上没有启动器时，应转到 SD 卡启动。
+eMMC 为空，或板上启动器不检查 SD 卡时，使用本方法。启动模式由核心板固定，没有跳线。芯片先从 eMMC 启动；eMMC 上没有启动器时，转到 SD 卡启动。
 
-> **警告：** 本流程还没有上板验证。如果核心板没有转到 SD 卡，执行第 1 步后将无法启动。只有发布说明写明已测试本流程，或者有别的办法恢复 eMMC 时，才擦除启动器。
+> **警告：** 先写好 SDFLASH 卡并校验，再执行第 1 步。eMMC 上没有启动器后，板子只能从这张卡启动。本流程已在 Core67-EVM 上用 V1.0.0 固件测试。
 
 1. 如果板上已有其他固件，请先备份数据，再在正在运行的系统里擦除它的启动器。先用 `lsblk` 确认 `mmcblk0` 是 eMMC。执行下面的命令后，板子只能从 SD 卡启动：
 
@@ -472,7 +472,7 @@ Docker 在首次使用时启动。已有容器时，会在开机后自动启动�
 | `Use random MAC address` | 板上没有出厂身份记录。第一网口使用芯片内置地址，第二网口每次启动使用随机地址。 |
 | `Fixed dependency cycle(s)` | 提示信息，表示内核已处理显示设备之间的引用。 |
 | `Direct firmware load for j722s-mcu-r5f0_0-fw failed`（或 `main`） | 实时核还没有安装固件。安装自己的固件，或忽略这条消息。 |
-| `no interrupt-map found, INTx interrupts not available` | 接有 PCIe 设备时出现。控制器驱动不支持传统中断，NVMe 硬盘使用 MSI，不受影响。 |
+| `of_irq_parse_pci: failed with rc=-22` | PCIe 控制器驱动不支持传统中断。NVMe 硬盘使用 MSI，不受影响。 |
 
 用 `date -u` 和 `chronyc tracking` 检查时间。
 

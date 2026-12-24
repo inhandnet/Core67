@@ -368,9 +368,9 @@ An empty slot or a data card does not affect eMMC boot. If the installer signatu
 
 ### 5.5 Flash a Blank Board or Replace Other Firmware
 
-Use this method when the eMMC is empty or its loader does not check the SD card. The module sets the boot mode, so there is no jumper. The ROM tries the eMMC first and should start from the SD card when the eMMC has no loader.
+Use this method when the eMMC is empty or its loader does not check the SD card. The module sets the boot mode, so there is no jumper. The ROM tries the eMMC first and starts from the SD card when the eMMC has no loader.
 
-> **Warning:** This procedure has not been run on a board yet. If the module does not fall back to the SD card, it no longer starts after step 1. Erase the loader only if the release notes list this procedure as tested, or if you can restore the eMMC in another way.
+> **Warning:** Write and check the SDFLASH card before step 1. Without a loader in the eMMC, the board starts only from that card. This procedure was tested on a Core67-EVM with firmware V1.0.0.
 
 1. If other firmware is installed, back up your data and erase its loader from the running system. Check with `lsblk` that `mmcblk0` is the eMMC. After this command the board starts only from the card:
 
@@ -472,7 +472,7 @@ Kernel messages and service status remain visible on the serial console. These m
 | `Use random MAC address` | The board has no factory identity record. The first Ethernet port uses the address stored in the SoC. The second port gets a random address at each boot. |
 | `Fixed dependency cycle(s)` | Information only. The kernel resolved references between display devices. |
 | `Direct firmware load for j722s-mcu-r5f0_0-fw failed` (or `main`) | No firmware is installed for a real-time core. Install yours or ignore the message. |
-| `no interrupt-map found, INTx interrupts not available` | A PCIe device is present. The controller driver has no legacy interrupts. NVMe drives use MSI. |
+| `of_irq_parse_pci: failed with rc=-22` | The PCIe controller driver has no legacy interrupts. NVMe drives use MSI and are not affected. |
 
 To check the clock, run `date -u` and `chronyc tracking`.
 
