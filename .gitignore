@@ -1,0 +1,12 @@
+/out/
+/dist/
+/.venv/
+/scripts/__pycache__/
+/tests/__pycache__/
+
+# Keep all local signing and provisioning materials out of the repository.
+*.key
+*.pem
+*.p12
+*.pfx
+EFUSE.BIN
