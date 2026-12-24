@@ -580,7 +580,7 @@ This table describes the software configuration. Confirm the module revision, th
 | SPI | SPI NOR flash on SPI0 |
 | RTC | PCF8563 (`rtc0`), SoC RTC (`rtc1`) |
 | Watchdog | SoC watchdog, 60 seconds. Linux starts it, so it does not cover the boot loader or the early start of Linux. A board that hangs there needs a power cycle. |
-| Real-time cores | Two Cortex-R5F cores for your firmware, through remoteproc and RPMsg. The third one runs the TI device manager, which also uses `0xa13f0000` to `0xa13fffff`. Keep that range free in the linker file of the first core. |
+| Real-time cores | Two Cortex-R5F cores for your firmware, through remoteproc and RPMsg. The third one runs the TI device manager, which also uses `0xa13f0000` to `0xa13fffff`. Keep that range free in the linker file of the first core. Reserved for your firmware: `0xa1000000` to `0xa1ffffff` for the first core (`79000000.r5f`), `0xa2000000` to `0xa2ffffff` for the second (`78400000.r5f`), and `0xa5000000` to `0xa6bfffff` as shared memory, as in the TI examples. Firmware that writes to other DDR addresses corrupts Linux. |
 | Not enabled | DSI display, cameras and the second LVDS output |
 
 Suspend is not supported. A driver or running service does not prove that an interface works. Test each required interface on the target carrier.

@@ -580,7 +580,7 @@ AM6734 暂不提供工厂锁定，构建脚本会拒绝启用它。镜像内是�
 | SPI | SPI0 连接 SPI NOR Flash |
 | RTC | PCF8563（`rtc0`）、SoC RTC（`rtc1`） |
 | 看门狗 | 芯片内置看门狗，60 秒，由 Linux 启动，因此不覆盖启动器和 Linux 启动初期。在这些阶段卡死时需要重新上电。 |
-| 实时核 | 两个 Cortex-R5F 核可运行自己的固件，通过 remoteproc 和 RPMsg 使用。第三个核运行 TI device manager，它还使用 `0xa13f0000` 至 `0xa13fffff`。第一个核的链接脚本请避开这段地址。 |
+| 实时核 | 两个 Cortex-R5F 核可运行自己的固件，通过 remoteproc 和 RPMsg 使用。第三个核运行 TI device manager，它还使用 `0xa13f0000` 至 `0xa13fffff`。第一个核的链接脚本请避开这段地址。为固件预留的内存：第一个核（`79000000.r5f`）`0xa1000000` 至 `0xa1ffffff`，第二个核（`78400000.r5f`）`0xa2000000` 至 `0xa2ffffff`，共享内存 `0xa5000000` 至 `0xa6bfffff`，与 TI 示例相同。固件写其他 DDR 地址会破坏 Linux 的内存。 |
 | 未启用 | DSI 显示、摄像头和第二路 LVDS |
 
 不支持休眠。驱动或服务正常运行不能证明接口可用。请在目标底板上逐项测试所需接口。

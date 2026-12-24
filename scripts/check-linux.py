@@ -61,7 +61,7 @@ def check(tree, installer=False):
     if not installer:  # The firmware of the application cores and their shared memory
         ranges += [("memory@a1000000", 0xa1000000, 0x100000), ("memory@a1100000", 0xa1100000, 0x2f0000),
                    ("memory@a1400000", 0xa1400000, 0xc00000), ("memory@a2000000", 0xa2000000, 0x100000),
-                   ("memory@a2100000", 0xa2100000, 0xf00000), ("memory@a5000000", 0xa5000000, 0x100000)]
+                   ("memory@a2100000", 0xa2100000, 0xf00000), ("memory@a5000000", 0xa5000000, 0x1c00000)]
     for name, start, size in ranges:
         expect("/reserved-memory/" + name, "reg", [0, start, 0, size])
         expect("/reserved-memory/" + name, "no-map", [])
