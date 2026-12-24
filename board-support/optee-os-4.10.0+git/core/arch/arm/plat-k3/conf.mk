@@ -28,7 +28,12 @@ $(call force,CFG_WITH_ARM_TRUSTED_FW,y)
 $(call force,CFG_GIC,y)
 $(call force,CFG_ARM_GICV3,y)
 $(call force,CFG_CORE_LARGE_PHYS_ADDR,y)
+# Exclude the OTP programming PTA from the Core67 development image.
+ifeq ($(PLATFORM_FLAVOR),am62x)
+$(call force,CFG_K3_OTP_KEYWRITING,n)
+else
 $(call force,CFG_K3_OTP_KEYWRITING,y)
+endif
 $(call force,CFG_CORE_ARM64_PA_BITS,36)
 
 ifneq (,$(filter ${PLATFORM_FLAVOR},am65x))
