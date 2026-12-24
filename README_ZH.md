@@ -49,6 +49,7 @@
   - [9.3 更换存量设备的密钥](#93-更换存量设备的密钥)
   - [9.4 工厂锁定](#94-工厂锁定)
 - [10. 硬件参考](#10-硬件参考)
+  - [10.1 在实时核上运行固件](#101-在实时核上运行固件)
 - [11. 独立 SD 开发镜像](#11-独立-sd-开发镜像)
   - [11.1 编译组件](#111-编译组件)
 - [12. 本地检查与发布](#12-本地检查与发布)
@@ -580,10 +581,51 @@ AM6734 暂不提供工厂锁定，构建脚本会拒绝启用它。镜像内是�
 | SPI | SPI0 连接 SPI NOR Flash |
 | RTC | PCF8563（`rtc0`）、SoC RTC（`rtc1`） |
 | 看门狗 | 芯片内置看门狗，60 秒，由 Linux 启动，因此不覆盖启动器和 Linux 启动初期。在这些阶段卡死时需要重新上电。 |
-| 实时核 | 两个 Cortex-R5F 核可运行自己的固件，通过 remoteproc 和 RPMsg 使用。第三个核运行 TI device manager，它还使用 `0xa13f0000` 至 `0xa13fffff`。第一个核的链接脚本请避开这段地址。为固件预留的内存：第一个核（`79000000.r5f`）`0xa1000000` 至 `0xa1ffffff`，第二个核（`78400000.r5f`）`0xa2000000` 至 `0xa2ffffff`，共享内存 `0xa5000000` 至 `0xa6bfffff`，与 TI 示例相同。固件写其他 DDR 地址会破坏 Linux 的内存。 |
+| 实时核 | 两个 Cortex-R5F 核可运行自己的固件，通过 remoteproc 和 RPMsg 使用，见 10.1 节。 |
 | 未启用 | DSI 显示、摄像头和第二路 LVDS |
 
 不支持休眠。驱动或服务正常运行不能证明接口可用。请在目标底板上逐项测试所需接口。
+
+### 10.1 在实时核上运行固件
+
+两个 Cortex-R5F 核可运行自己的固件。用 TI 的 J722S MCU+ SDK 编译固件。
+
+| 核 | 名称 | 开机自动启动的固件名 | 固件可用的内存 |
+| --- | --- | --- | --- |
+| MCU R5F | `79000000.r5f` | `j722s-mcu-r5f0_0-fw` | `0xa1000000` 至 `0xa1ffffff`，其中 `0xa13f0000` 至 `0xa13fffff` 除外 |
+| MAIN R5F | `78400000.r5f` | `j722s-main-r5f0_0-fw` | `0xa2000000` 至 `0xa2ffffff` |
+
+两个核共用 `0xa5000000` 至 `0xa6bfffff`，与 TI 示例相同。第三个核 `78000000.r5f` 运行 TI device manager，不要改动它。
+
+> **警告：** 只使用上表的地址。固件的装载地址超出范围时，Linux 会拒绝加载；但固件运行后写其他内存，Linux 拦不住，会破坏系统。
+
+1. 找到要用的核，`remoteproc` 后面的编号可能不同：
+
+   ```bash
+   grep . /sys/class/remoteproc/remoteproc*/name
+   ```
+2. 复制固件并启动，下面以 `remoteproc2` 为例：
+
+   ```bash
+   sudo cp my-firmware.xer5f /lib/firmware/
+   echo my-firmware.xer5f | sudo tee /sys/class/remoteproc/remoteproc2/firmware
+   echo start | sudo tee /sys/class/remoteproc/remoteproc2/state
+   ```
+3. 确认 `state` 显示 `running`，再看固件的日志：
+
+   ```bash
+   cat /sys/class/remoteproc/remoteproc2/state
+   sudo cat /sys/kernel/debug/remoteproc/remoteproc2/trace0
+   ```
+4. 停止这个核：
+
+   ```bash
+   echo stop | sudo tee /sys/class/remoteproc/remoteproc2/state
+   ```
+
+需要开机自动启动时，把固件按表中的名字保存到 `/lib/firmware`。与 Linux 收发消息使用 RPMsg；应用程序访问时，先加载 `rpmsg_ctrl` 和 `rpmsg_char`。
+
+可以用 TI 的 IPC 回显固件快速测试（ti-linux-firmware 的 `ti-ipc/j722s`）：MCU 核用 `ipc_echo_test_mcu2_0_release_strip.xer5f`，MAIN 核用 `ipc_echo_test_mcu3_0_release_strip.xer5f`。MCU 核的这个固件还会往 `ttyS1` 打印日志，测试时请断开这路 RS-485。
 
 ---
 
@@ -638,3 +680,4 @@ cat out/notes/CHANGELOG.zh.md
 | 基础压缩包被拒绝 | 用 `filesystem/debian/base.sha256` 核对摘要。 |
 | 启用的服务清单不一致 | 审阅服务变化，再更新 `filesystem/debian/enabled-units.list`。 |
 | SDFLASH 卡没有生效 | 从串口确认启动器版本和启动介质，再参阅第 5.5 节。 |
+| 实时核停不下来，出现 `can't stop rproc: -16` | 固件没有回应停止请求，需要重启板子。板子重启后，TI 回显固件在同一个核上第 5 次启动时会停止响应。 |
