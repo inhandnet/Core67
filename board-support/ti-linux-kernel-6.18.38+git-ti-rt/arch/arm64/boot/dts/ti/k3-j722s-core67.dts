@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-2.0-only OR MIT
+/* Core67 installer. Leave carrier peripherals and pin muxing to the OS. */
+
+/dts-v1/;
+
+#include "k3-j722s-core67.dtsi"
+
+/ {
+	compatible = "inhand,core67", "ti,j722s";
+	model = "InHand Core67 (core only)";
+
+	aliases {
+		serial2 = &main_uart0;
+		mmc0 = &sdhci0;
+		mmc1 = &sdhci1;
+	};
+
+	chosen {
+		stdout-path = &main_uart0;
+	};
+};
