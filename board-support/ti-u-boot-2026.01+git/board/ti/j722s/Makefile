@@ -5,3 +5,7 @@
 #
 
 obj-y	+= evm.o
+ifndef CONFIG_XPL_BUILD
+obj-$(CONFIG_OF_BOARD_SETUP) += identity.o
+obj-$(CONFIG_SOM_AB) += startup.o som-startup.o
+endif
