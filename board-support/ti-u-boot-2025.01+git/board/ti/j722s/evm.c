@@ -14,6 +14,7 @@
 #include <dm/root.h>
 #include <env.h>
 #include <fdt_support.h>
+#include <i2c.h>
 #include <spl.h>
 #include <asm/arch/k3-ddr.h>
 #include "../common/fdt_ops.h"
@@ -100,6 +101,46 @@ int board_late_init(void)
 #endif
 
 #if IS_ENABLED(CONFIG_SPL_BOARD_INIT)
+#if IS_ENABLED(CONFIG_SOM_PMIC_WDT_HOLD)
+/* Watchdog page of the TPS6522312. Names as in linux/mfd/tps6594.h */
+#define PMIC_WD_I2C_ADDR		0x12
+#define PMIC_WD_MODE_REG		0x06
+#define PMIC_WD_ERR_STATUS		0x08
+#define PMIC_WD_PWRHOLD			BIT(2)
+#define PMIC_WD_LONGWIN_TIMEOUT_INT	BIT(0)
+
+/* A failure is reported but does not stop the boot. */
+static void som_pmic_wdt_hold(void)
+{
+	struct udevice *bus, *wd;
+	int mode, ret;
+
+	ret = uclass_get_device_by_name(UCLASS_I2C, "i2c@2b200000", &bus);
+	if (!ret)
+		ret = i2c_get_chip(bus, PMIC_WD_I2C_ADDR, 1, &wd);
+	if (ret) {
+		printf("PMIC watchdog: no access: %d\n", ret);
+		return;
+	}
+
+	mode = dm_i2c_reg_read(wd, PMIC_WD_MODE_REG);
+	if (mode < 0) {
+		printf("PMIC watchdog: read failed: %d\n", mode);
+		return;
+	}
+
+	ret = dm_i2c_reg_write(wd, PMIC_WD_MODE_REG, mode | PMIC_WD_PWRHOLD);
+	if (!ret)
+		ret = dm_i2c_reg_write(wd, PMIC_WD_ERR_STATUS,
+				       PMIC_WD_LONGWIN_TIMEOUT_INT);
+	mode = dm_i2c_reg_read(wd, PMIC_WD_MODE_REG);
+	if (ret || mode < 0 || !(mode & PMIC_WD_PWRHOLD))
+		printf("PMIC watchdog: hold not set (%d, 0x%02x)\n", ret, mode & 0xff);
+	else
+		puts("PMIC watchdog: on hold\n");
+}
+#endif
+
 void spl_board_init(void)
 {
 	u32 val;
@@ -112,5 +153,8 @@ void spl_board_init(void)
 	/* Make sure to mux up to take the SoC 32k from the crystal */
 	writel(MCU_CTRL_DEVICE_CLKOUT_LFOSC_SELECT_VAL,
 	       MCU_CTRL_DEVICE_CLKOUT_32K_CTRL);
+#if IS_ENABLED(CONFIG_SOM_PMIC_WDT_HOLD)
+	som_pmic_wdt_hold();
+#endif
 }
 #endif

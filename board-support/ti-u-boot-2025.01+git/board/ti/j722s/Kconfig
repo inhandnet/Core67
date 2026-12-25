@@ -14,6 +14,19 @@ config SYS_VENDOR
 config SYS_CONFIG_NAME
        default "j722s_evm"
 
+config SOM_AB
+	bool "Core67-EVM verified A/B boot"
+	depends on TARGET_J722S_A53_EVM
+
+config SOM_PMIC_WDT_HOLD
+	bool "Keep the PMIC watchdog in its long window"
+	depends on TARGET_J722S_R5_EVM && SPL_BOARD_INIT && SPL_DM_I2C
+	help
+	  The PMIC of the Core67 module starts a watchdog at power-up. No
+	  software services it, so the board would reset after about 13
+	  minutes. Say Y to set WD_PWRHOLD in the R5 SPL, which keeps the
+	  watchdog in the long window. The watchdog of the SoC covers Linux.
+
 source "board/ti/common/Kconfig"
 
 endif
