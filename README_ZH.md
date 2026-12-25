@@ -486,12 +486,14 @@ Docker 在首次使用时启动。已有容器时，会在开机后自动启动�
 
 | 消息 | 含义与处理 |
 | --- | --- |
-| `low voltage detected, date/time is not reliable.` | RTC 掉电后请校时或等待网络同步。若仍有提示，请检查 RTC 供电。 |
+| `RTC lost power, using firmware build time until synchronized` | 掉电后时间失效。请等待联网校时。若校时并写回后仍反复失效，请检查 RTC 供电。 |
 | `Use random MAC address` | 核对模块身份记录，用 `ip link` 查看各网口实际地址。 |
 | `Direct firmware load for j722s-mcu-r5f0_0-fw failed`（或 `main`） | 若需要该实时核，请按第 10.1 节检查固件名称和路径。 |
 | `of_irq_parse_pci: failed with rc=-22` | 检查 PCIe 设备和中断模式。使用 NVMe 前请通过 `lsblk` 确认硬盘已识别。 |
 
-用 `date -u` 和 `chronyc tracking` 检查时间。
+Core67-EVM 的 JSM8563T 兼容 PCF8563，接在 MCU_I2C0 的 `0x51`，对应 `/dev/rtc0`。片内 RTC 为 `/dev/rtc1`。板上没有备用电池，断电后无法保持时间。
+
+启动时内核读取 `rtc0`。若掉电后时间无效，系统从固件构建时间开始计时。联网后 chrony 自动校时，内核在同步期间定期将时间写回 `rtc0`。对时间敏感的应用请先确认网络可用，用 `chronyc tracking` 确认同步，再用 `date -u` 和 `sudo hwclock --show --utc --rtc /dev/rtc0` 核对时间。
 
 U-Boot 已关闭网络功能。它从 eMMC 的 boot0 或 boot1 读取序列号和网口地址，再传给 Linux。没有有效记录的板子仍会正常启动。
 
@@ -595,7 +597,7 @@ AM6734 暂不提供工厂锁定，构建脚本会拒绝启用它。镜像内是�
 | PCIe | M.2 接口，可接 NVMe 硬盘，Gen3 x1 |
 | 音频 | TLV320AIC3106 耳机和麦克风 |
 | SPI | SPI0 连接 SPI NOR Flash |
-| RTC | PCF8563（`rtc0`）、SoC RTC（`rtc1`） |
+| RTC | JSM8563T（`rtc0`）、SoC RTC（`rtc1`） |
 | 看门狗 | R5 SPL 请求保持 PMIC 看门狗的长窗口。Linux 启动芯片内置看门狗，运行期超时设置为 60 秒。此前卡死可能需要重新上电。 |
 | 实时核 | 两个 Cortex-R5F 核可运行自己的固件，通过 remoteproc 和 RPMsg 使用，见 10.1 节。 |
 | 未启用 | DSI 显示、摄像头和第二路 LVDS |

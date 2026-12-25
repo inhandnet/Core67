@@ -490,12 +490,14 @@ Use the serial console to investigate startup messages. Confirm the cause on the
 
 | Message | Meaning and action |
 | --- | --- |
-| `low voltage detected, date/time is not reliable.` | Set or synchronize the clock after loss of RTC power. Check the RTC supply if the message persists. |
+| `RTC lost power, using firmware build time until synchronized` | Wait for network time after power loss. Check the RTC supply if the clock repeatedly loses time after synchronization and writeback. |
 | `Use random MAC address` | Check the module identity record and run `ip link` to identify the address assigned to each interface. |
 | `Direct firmware load for j722s-mcu-r5f0_0-fw failed` (or `main`) | If you need that core, check the firmware file name and path in Section 10.1. |
 | `of_irq_parse_pci: failed with rc=-22` | Check the PCIe endpoint and its interrupt mode. Verify the drive with `lsblk` before relying on NVMe storage. |
 
-To check the clock, run `date -u` and `chronyc tracking`.
+The Core67-EVM uses a PCF8563-compatible JSM8563T on MCU_I2C0 at `0x51` (`/dev/rtc0`). The on-chip RTC is `/dev/rtc1`. The board has no backup battery and loses time when power is removed.
+
+At boot, Linux reads `rtc0`. If the time is invalid after power loss, the system starts at the firmware build time. Once online, chrony synchronizes the system clock and the kernel periodically writes it back to `rtc0` while synchronized. For time-sensitive applications, ensure network access and confirm synchronization with `chronyc tracking`. Check both clocks with `date -u` and `sudo hwclock --show --utc --rtc /dev/rtc0`.
 
 U-Boot has networking disabled. It reads the serial number and Ethernet addresses from eMMC boot0 or boot1 and passes them to Linux. A board without a valid record continues to start normally.
 
@@ -599,7 +601,7 @@ This table describes the software configuration. Confirm the module revision, th
 | PCIe | M.2 slot for an NVMe drive, Gen3 x1 |
 | Audio | TLV320AIC3106 headphone and microphone |
 | SPI | SPI NOR flash on SPI0 |
-| RTC | PCF8563 (`rtc0`), SoC RTC (`rtc1`) |
+| RTC | JSM8563T (`rtc0`), SoC RTC (`rtc1`) |
 | Watchdog | The R5 SPL requests a hold on the PMIC watchdog. Linux starts the SoC watchdog with a 60-second runtime setting. A hang before that point may require a power cycle. |
 | Real-time cores | Two Cortex-R5F cores for your firmware, through remoteproc and RPMsg. See Section 10.1. |
 | Not enabled | DSI display, cameras and the second LVDS output |
