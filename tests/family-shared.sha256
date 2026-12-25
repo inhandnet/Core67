@@ -27,7 +27,7 @@ b7305b7dae3bb4343a57f938a52fe7b038427452b27043a00cc872f41a345d4d  filesystem/ove
 bf09ebb05b444a80bbcc954cc194ff74da936be72e00f2d73111c1a342544aa7  filesystem/overlay/etc/systemd/system/systemd-user-sessions.service
 0b72f80eb00b1c86f569fb6c56d0b26fec091431726e78706f34c8d26bc1767c  filesystem/overlay/etc/udev/rules.d/60-som-cellular.rules
 677cda5d4ad87b4075855096d20d077ab12b4d2aab14ed0b22abd1eb3dcda974  filesystem/overlay/etc/udev/rules.d/60-som-permissions.rules
-019406556039b880996ced60f1255239c8081d5ec8f2c3bc9b1da6f143e169bd  filesystem/overlay/usr/lib/som-ota/audit-access
+63740fbf155492ea4878d1d8af0eb23fc563f00256336b8f64e9af7734982568  filesystem/overlay/usr/lib/som-ota/audit-access
 8f3f6431f5cff7773c312911f295728c60f82678bfd97dff3d50b8b4735c2e3c  filesystem/overlay/usr/lib/som-ota/audit-boot
 b636e73c422b4911a61bb8234080a1e6239d4309b66bcd3265db6247516e00b7  filesystem/overlay/usr/lib/som-ota/audit-log
 3733820aef0c6aeec6c38c60c02029d36459eb37615b281284c196637affc899  filesystem/overlay/usr/lib/som-ota/audit-verity
@@ -38,7 +38,7 @@ f529d6f30267becc1f47419bb507ed28a413d0ad2b73d724a506347c3162ee44  filesystem/ove
 1c40da4c20a4dbcd4b16f1b85667558c9a5b7bd640b368d44ef888a1485268b1  filesystem/overlay/usr/lib/som-ota/mark-good
 c0c2877cda8a66f49ac1c30bcefaf92e05b935040738f87531f1379fc74dd201  filesystem/overlay/usr/lib/som/exitrd-prepare
 b034eaa4e0b1696a93bd3163b1b7a9dcfa490dca9465a1ad688d4f9a0491c2f6  filesystem/overlay/usr/lib/som/exitrd-shutdown
-ee9604f361f5b407728adf4718be6ebbd3bb0afa64aaf00ede68094217e1bf44  filesystem/overlay/usr/lib/systemd/system/som-audit-access.service
+d300f8765bf341c43242d99d6d463eeb2f62c824d2a77c2bd22ecf65109032e2  filesystem/overlay/usr/lib/systemd/system/som-audit-access.service
 80cf61cd1de26bd069e16994aa4a6848d698d0684d416e395895f663b7911bfc  filesystem/overlay/usr/lib/systemd/system/som-audit-boot.service
 691b2cd5b4143cde4567f245358dbca65e7dfd2cbc826c7ea16cfc7248e64b13  filesystem/overlay/usr/lib/systemd/system/som-bootctl-rebuild.service
 805339cce3f70271a8b8ad5e4b39f609983455f369593ba42d3530ce05267628  filesystem/overlay/usr/lib/systemd/system/som-docker-autostart.service
