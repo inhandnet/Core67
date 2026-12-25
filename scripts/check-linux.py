@@ -129,7 +129,9 @@ def check(tree, installer=False):
     port1, phy = cpsw + "/ethernet-ports/port@1", cpsw + "/mdio@f00/ethernet-phy@f"
     alias("ethernet0", port1)
     alias("ethernet1", port2)
-    expect(port1, "phy-mode", "rgmii-id")
+    expect(port1, "phy-mode", "rgmii-rxid")
+    expect(phy, "ti,rx-internal-delay", [7])  # DP83867, 2 ns
+    require("ti,tx-internal-delay" in read("-p", tree, phy).split(), False, "PHY TX delay")
     expect(port1, "phy-handle", cells(phy, "phandle"))
     expect(phy, "reg", [15])
     alias("rtc0", bus + "/bus@4000000/i2c@4900000/rtc@51")
