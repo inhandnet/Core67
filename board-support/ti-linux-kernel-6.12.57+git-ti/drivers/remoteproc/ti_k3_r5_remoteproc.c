@@ -9,6 +9,7 @@
 #include <linux/delay.h>
 #include <linux/dma-mapping.h>
 #include <linux/err.h>
+#include <linux/firmware.h>
 #include <linux/interrupt.h>
 #include <linux/iopoll.h>
 #include <linux/kernel.h>
@@ -1643,6 +1644,22 @@ static int k3_r5_cluster_rproc_init(struct platform_device *pdev)
 			dev_err(dev, "initial configure failed, ret = %d\n",
 				ret);
 			goto out;
+		}
+
+		/*
+		 * Core67 application cores can stay offline until userspace
+		 * supplies firmware. Skip auto-boot only for a missing image.
+		 * Let remoteproc handle all other results, including errors.
+		 * Already running cores bypass this check and attach as usual.
+		 */
+		if (device_property_read_bool(cdev, "inhand,optional-firmware")) {
+			const struct firmware *fw;
+
+			ret = request_firmware_direct(&fw, fw_name, cdev);
+			if (!ret)
+				release_firmware(fw);
+			else if (ret == -ENOENT)
+				rproc->auto_boot = false;
 		}
 
 init_rmem:

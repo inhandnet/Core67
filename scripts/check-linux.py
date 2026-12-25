@@ -103,7 +103,9 @@ def check(tree, installer=False):
     require(status(pmic_bus), "okay", "PMIC bus status")
     expect(pmic_bus + "/pmic@48", "compatible", "ti,tps65224-q1")
     expect(pmic_bus + "/pmic@48", "system-power-controller", [])
-    require(status(bus + "/bus@b00000/r5fss@78000000/r5f@78000000"), "okay", "device manager core")
+    dm = bus + "/bus@b00000/r5fss@78000000/r5f@78000000"
+    require(status(dm), "okay", "device manager core")
+    require("inhand,optional-firmware" in read("-p", tree, dm).split(), False, "optional DM firmware")
     # The switch on the module needs its reset and link lines on every carrier.
     for name, line in (("switch-link-hog", 0), ("switch-reset-hog", 4)):
         expect(f"{bus}/gpio@600000/{name}", "gpios", [line, 0])
@@ -144,8 +146,13 @@ def check(tree, installer=False):
     for node in ports:
         expect(node, "linux,rs485-enabled-at-boot-time", [])
         expect(node, "rs485-rts-active-low", [])
-    for core, count in (("bus@4000000/r5fss@79000000/r5f@79000000", 3), ("r5fss@78400000/r5f@78400000", 2)):
-        require(len(cells(f"{bus}/{core}", "memory-region")), count, core + " memory")
+    for path, domain, count in (("bus@4000000/r5fss@79000000/r5f@79000000", "mcu", 3),
+                                ("r5fss@78400000/r5f@78400000", "main", 2)):
+        core = f"{bus}/{path}"
+        require(status(core), "okay", core + " status")
+        expect(core, "inhand,optional-firmware", [])
+        expect(core, "firmware-name", f"j722s-{domain}-r5f0_0-fw")
+        require(len(cells(core, "memory-region")), count, core + " memory")
     # Without this phandle the whole display driver fails to probe.
     oldi = bus + "/dss@30200000/oldi-transmitters/oldi@0"
     require(status(oldi), "okay", "LVDS transmitter")
