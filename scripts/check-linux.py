@@ -139,6 +139,8 @@ def check(tree, installer=False):
     expect(port1, "phy-handle", cells(phy, "phandle"))
     expect(phy, "reg", [15])
     alias("rtc0", bus + "/bus@4000000/i2c@4900000/rtc@51")
+    alias("rtc1", bus + "/bus@b00000/rtc@2b1f0000")
+    expect(bus + "/bus@4000000/i2c@4900000/rtc@51", "reg", [0x51])
     expect(bus + "/bus@4000000/i2c@4900000/rtc@51", "compatible", "nxp,pcf8563")
     touch = bus + "/i2c@20000000/i2c-mux@70/i2c@1/touchscreen@38"
     expect(touch, "compatible", "edt,edt-ft5406")

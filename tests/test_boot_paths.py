@@ -25,6 +25,73 @@ class BootPaths(unittest.TestCase):
         begin = text.index("static void " + name + "(")
         return text[begin:text.index("\n}\n", begin) + 3]
 
+    def test_unbacked_rtc(self):
+        """Only a confirmed VL on the EVM clock skips the initial imports."""
+        rtc = BOARD / 'ti-linux-kernel-6.12.57+git-ti/drivers/rtc'
+        driver = (rtc / 'rtc-pcf8563.c').read_text()
+        core = (rtc / 'class.c').read_text()
+        start = driver.index('if (client->addr == 0x51')
+        voltage = driver[start:driver.index('err = devm_rtc_register_device(', start)]
+        start = core.index('if (!test_bit(RTC_INVALID_AT_PROBE')
+        alarm = core[start:core.index('rtc_dev_prepare(rtc)', start)]
+        start = core.index('if (!strcmp(dev_name(&rtc->dev), CONFIG_RTC_HCTOSYS_DEVICE))')
+        clock = core[start:core.index('#endif', start)]
+        run_c("""
+#include <string.h>
+#define PCF8563_REG_SC 2
+#define PCF8563_SC_LV 128
+#define RTC_INVALID_AT_PROBE 2
+#define CONFIG_RTC_HCTOSYS_DEVICE "rtc0"
+#define dev_name(d) ((d)->name)
+#define dev_info(...) (notices++)
+#define set_bit(i, f) (*(f) |= 1UL << (i))
+#define test_bit(i, f) (*(f) & (1UL << (i)))
+struct device { const char *name; int of_node; };
+struct chip { int addr; struct device dev; };
+struct timer { struct device dev; unsigned long flags; };
+static int evm, seconds, reads, alarms, imports, notices, rtc_hctosys_ret;
+static int of_machine_is_compatible(const char *s) {
+    assert(!strcmp(s, "inhand,core67-evm")); return evm;
+}
+static int of_alias_get_id(int id, const char *s) { assert(!strcmp(s,"rtc")); return id; }
+static int pcf8563_read_block_data(struct chip *c, int reg, int size, unsigned char *out) {
+    assert(c->addr == 0x51 && reg == 2 && size == 1);
+    reads++;
+    *out = seconds;
+    return seconds < 0 ? -EIO : 0;
+}
+static int __rtc_read_alarm(struct timer *r, void *a) { alarms++; return 0; }
+static int rtc_valid_tm(void *a) { return 0; }
+static void rtc_initialize_alarm(struct timer *r, void *a) { }
+static void rtc_hctosys(struct timer *r) { imports++; rtc_hctosys_ret = seconds < 0 ? -EIO : 0; }
+static void check(int addr, int alias, int first) {
+    struct chip bus = {addr, {"i2c",alias}}, *client = &bus;
+    struct timer t = {{first ? "rtc0" : "rtc1",0},0}, *rtc = &t;
+    struct pcf { struct timer *rtc; } p = {rtc}, *pcf8563 = &p;
+    struct { int time; } alrm;
+    int err;
+    unsigned char buf = 0xff;
+    reads = alarms = imports = notices = 0;
+    rtc_hctosys_ret = 47;
+    """ + voltage + alarm + clock + """
+    int target = evm && addr == 0x51 && alias == 0;
+    int skip = target && seconds == 0x82;
+    assert(reads == target && notices == skip);
+    assert(alarms == !skip && imports == (first && !skip));
+    assert(rtc_hctosys_ret == (!first ? 47 : skip ? -ENODATA : seconds < 0 ? -EIO : 0));
+}
+int main(void) {
+    for (evm=0; evm<=1; evm++)
+        for (int i=0; i<3; i++) {
+            seconds = (int[]){0x02, 0x82, -EIO}[i];
+            check(0x51,0,1);
+            check(0x50,0,1);
+            check(0x51,1,0);
+            check(0x51,-1,1);
+        }
+}
+""")
+
     def test_pmic_watchdog_hold(self):
         run_c("""
 #include <stdio.h>
