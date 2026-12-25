@@ -221,3 +221,117 @@ int main(void) {
         self.assertNotIn("network.target", (units / "systemd-user-sessions.service").read_text())
         self.assertIn("Type=simple", (units / "serial-getty@ttyS2.service.d/20-som-console.conf").read_text())
         self.assertIn("LogLevel=notice", (etc / "system.conf.d/60-som-console.conf").read_text())
+
+    def test_optional_r5_firmware(self):
+        path = BOARD / "ti-linux-kernel-6.12.57+git-ti/drivers/remoteproc/ti_k3_r5_remoteproc.c"
+        text = path.read_text()
+        begin = text.index('if (device_property_read_bool(cdev, "inhand,optional-firmware"))')
+        # Already-running cores take the IPC path before optional image lookup.
+        mode = text.index("ret = k3_r5_rproc_configure_mode(kproc);")
+        self.assertIn("goto init_rmem;", text[mode:begin])
+        lookup = text[begin:text.index("\ninit_rmem:", begin)]
+        run_c("""
+#include <stdbool.h>
+#include <string.h>
+struct firmware { int tag; };
+static struct firmware blob;
+static int optional, result, requests, releases;
+static bool device_property_read_bool(int dev, const char *name) {
+    assert(dev == 1 && !strcmp(name, "inhand,optional-firmware"));
+    return optional;
+}
+static int request_firmware_direct(const struct firmware **fw, const char *name, int dev) {
+    assert(dev == 1 && !strcmp(name, "app"));
+    requests++;
+    *fw = result ? NULL : &blob;
+    return result;
+}
+static void release_firmware(const struct firmware *fw) {
+    assert(fw == &blob);
+    releases++;
+}
+static int probe(void) {
+    struct state { bool auto_boot; } core = {true}, *rproc = &core;
+    int cdev = 1, ret;
+    const char *fw_name = "app";
+""" + lookup + """
+    return core.auto_boot;
+}
+int main(void) {
+    result = -ENOENT;
+    assert(probe() && !requests);
+    optional = 1;
+    assert(!probe() && requests == 1 && !releases);
+    result = -EIO;
+    assert(probe() && requests == 2 && !releases);
+    result = 0;
+    assert(probe() && requests == 3 && releases == 1);
+}
+""")
+
+    def test_pcie_msi_only_root_port(self):
+        path = BOARD / "ti-linux-kernel-6.12.57+git-ti/drivers/pci/controller/cadence/pci-j721e.c"
+        text = path.read_text()
+        start = text.index("static int core67_pcie_map_irq(")
+        callback = text[start:text.index("\n}", start) + 2]
+        start = text.index("if (data == &j722s_pcie_rc_data")
+        install = text[start:text.index("bridge->map_irq = core67_pcie_map_irq;", start)
+                       + len("bridge->map_irq = core67_pcie_map_irq;")]
+        run_c("""
+#include <string.h>
+typedef unsigned char u8;
+enum { PCI_EXP_TYPE_ROOT_PORT = 4 };
+struct pci_dev { int bus, type, node, msi_cap, msix_cap; };
+typedef int (*map_fn)(const struct pci_dev *, u8, u8);
+static int board, msi, j722s_pcie_rc_data, calls;
+static int of_machine_is_compatible(const char *name) {
+    assert(!strcmp(name, "inhand,core67-evm"));
+    return board;
+}
+static int of_property_present(int node, const char *key) {
+    const char *names[] = {"msi-map", "interrupt-map", "interrupt-map-mask", "#interrupt-cells"};
+    for (int i = 0; i < 4; ++i)
+        if (!strcmp(key, names[i])) return node & (1 << i);
+    assert(0);
+}
+static int pci_is_root_bus(int bus) { return bus == 0; }
+static int pci_pcie_type(const struct pci_dev *dev) { return dev->type; }
+static int pci_device_to_OF_node(const struct pci_dev *dev) { return dev->node; }
+static int pci_msi_enabled(void) { return msi; }
+static int of_irq_parse_and_map_pci(const struct pci_dev *dev, u8 slot, u8 pin) {
+    assert(dev && slot == 3 && pin == 1);
+    calls++;
+    return 42;
+}
+""" + callback + """
+static map_fn probe(int *data, int node) {
+    struct host { map_fn map_irq; } obj = {of_irq_parse_and_map_pci}, *bridge = &obj;
+""" + install + """
+    return bridge->map_irq;
+}
+int main(void) {
+    int *soc = &j722s_pcie_rc_data;
+    assert(probe(soc, 1) == of_irq_parse_and_map_pci);
+    board = 1;
+    assert(probe(NULL, 1) == of_irq_parse_and_map_pci);
+    for (int flags = 0; flags < 16; ++flags)
+        if (flags != 1) assert(probe(soc, flags) == of_irq_parse_and_map_pci);
+    map_fn map = probe(soc, 1);
+    struct pci_dev rp = {0, PCI_EXP_TYPE_ROOT_PORT, 0, 1, 0};
+    assert(map(&rp, 3, 1) == 42);
+    msi = 1;
+    assert(map(&rp, 3, 1) == 0 && calls == 1);
+    rp.msi_cap = 0;
+    assert(map(&rp, 3, 1) == 42);
+    rp.msix_cap = 1;
+    assert(map(&rp, 3, 1) == 0);
+    rp.node = 1;
+    assert(map(&rp, 3, 1) == 42);
+    rp.node = 0;
+    rp.bus = 1;
+    assert(map(&rp, 3, 1) == 42);
+    rp.bus = 0;
+    rp.type = 0;
+    assert(map(&rp, 3, 1) == 42 && calls == 5);
+}
+""")

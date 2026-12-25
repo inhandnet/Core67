@@ -43,6 +43,7 @@ jobs:
             board-support/ti-linux-kernel-6.12.57+git-ti/drivers/mmc/host
             board-support/ti-linux-kernel-6.12.57+git-ti/drivers/mfd
             board-support/ti-linux-kernel-6.12.57+git-ti/drivers/pci/controller/cadence
+            board-support/ti-linux-kernel-6.12.57+git-ti/drivers/remoteproc
             board-support/ti-linux-kernel-6.12.57+git-ti/drivers/rtc
             board-support/ti-linux-kernel-6.12.57+git-ti/drivers/tty/serial
             board-support/ti-linux-kernel-6.12.57+git-ti/drivers/usb/serial
