@@ -144,34 +144,24 @@ export RAUC=$(bash scripts/setup-rauc.sh "$PWD/out/rauc")
 
 ### 2.4 工具链
 
-使用 [TI J722S Linux SDK 11.02.02.05](https://www.ti.com/tool/download/PROCESSOR-SDK-LINUX-J722S/11.02.02.05) 自带的两套 GCC 13.4.0。将 `/path/to/installed-sdk` 换成含 `Rules.make` 的安装目录，在同一终端中继续构建。
+安装脚本会下载 Arm GNU Toolchain 13.3.Rel1 的两个版本：AArch64 版，以及第一级启动程序所用的 Cortex-R5F 版。两者都校验 SHA-256。TI SDK 用的也是 GCC 13，但不需要安装 SDK：
 
 ```bash
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-sdk=/path/to/installed-sdk
-export CROSS_COMPILE="$sdk/linux-devkit/sysroots/x86_64-arago-linux/usr/bin/aarch64-oe-linux/aarch64-oe-linux-"
-export CROSS_COMPILE_R5="$sdk/k3r5-devkit/sysroots/x86_64-arago-linux/usr/bin/arm-oe-eabi/arm-oe-eabi-"
-export AARCH64_SYSROOT="$sdk/linux-devkit/sysroots/aarch64-oe-linux"
-export R5_SYSROOT="$sdk/k3r5-devkit/sysroots/armv7at2hf-vfp-oe-eabi"
-for prefix in "$CROSS_COMPILE" "$CROSS_COMPILE_R5"
-do
-  "${prefix}gcc" -dumpmachine
-  "${prefix}gcc" -dumpfullversion
-done
-```
-
-两个目标应分别为 `aarch64-oe-linux` 和 `arm-oe-eabi`。两级 U-Boot 构建分别用对应的 sysroot 查找编译器库。
-
-CI 工作流使用 [setup-toolchain.sh](scripts/setup-toolchain.sh) 安装两套固定 SHA-256 的 Arm GNU Toolchain 15.2.Rel1。如需复现 CI 的工具链，请另开终端并使用新的编译器目录。
-
-```bash
-export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-unset CROSS_COMPILE_R5 AARCH64_SYSROOT R5_SYSROOT
 gcc=$(bash scripts/setup-toolchain.sh "$PWD/out/compiler")
 export CROSS_COMPILE="${gcc%gcc}"
+"${CROSS_COMPILE}gcc" -dumpmachine
+"${CROSS_COMPILE}gcc" -dumpfullversion
 ```
 
-离线安装 CI 工具链时，把两个 Arm 原始压缩包的路径写在目录参数后面。离线构建启动固件时，将 `SOM_FIXTURE_CACHE` 指向存放[公开开发输入文件](scripts/prepare-dev-inputs.sh)的目录。这些文件请放在仓库之外。
+预期输出 `aarch64-none-linux-gnu` 和 13.3.x 版本。构建时会自动找到装在旁边的 Cortex-R5F 编译器，只有把它放到别处时才需要设置 `CROSS_COMPILE_R5`。在新终端中复用已安装的编译器：
+
+```bash
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export CROSS_COMPILE="$PWD/out/compiler/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-linux-gnu/bin/aarch64-none-linux-gnu-"
+```
+
+> **说明：** 离线安装时，把两个 Arm 原始压缩包的路径写在 `setup-toolchain.sh` 的目录参数后面。离线编译启动固件时，将 `SOM_FIXTURE_CACHE` 设为存放公开输入文件的目录，文件列表见 [prepare-dev-inputs.sh](scripts/prepare-dev-inputs.sh)。两者都会按固定摘要校验。
 
 ### 2.5 基础根文件系统
 

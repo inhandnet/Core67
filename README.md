@@ -144,34 +144,24 @@ To reuse RAUC in a new terminal, run `export RAUC="$PWD/out/rauc/bin/rauc"`.
 
 ### 2.4 Toolchain
 
-Use both GCC 13.4.0 compilers from [TI Processor SDK Linux for J722S 11.02.02.05](https://www.ti.com/tool/download/PROCESSOR-SDK-LINUX-J722S/11.02.02.05). Replace `/path/to/installed-sdk` with the directory containing `Rules.make` and keep these settings in the same shell for the build.
+The installer downloads Arm GNU Toolchain 13.3.Rel1 for AArch64 and for the Cortex-R5F, which runs the first boot stage. It verifies the SHA-256 of both. The TI SDK uses the same GCC series and does not have to be installed:
 
 ```bash
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-sdk=/path/to/installed-sdk
-export CROSS_COMPILE="$sdk/linux-devkit/sysroots/x86_64-arago-linux/usr/bin/aarch64-oe-linux/aarch64-oe-linux-"
-export CROSS_COMPILE_R5="$sdk/k3r5-devkit/sysroots/x86_64-arago-linux/usr/bin/arm-oe-eabi/arm-oe-eabi-"
-export AARCH64_SYSROOT="$sdk/linux-devkit/sysroots/aarch64-oe-linux"
-export R5_SYSROOT="$sdk/k3r5-devkit/sysroots/armv7at2hf-vfp-oe-eabi"
-for prefix in "$CROSS_COMPILE" "$CROSS_COMPILE_R5"
-do
-  "${prefix}gcc" -dumpmachine
-  "${prefix}gcc" -dumpfullversion
-done
-```
-
-The targets should be `aarch64-oe-linux` and `arm-oe-eabi`. Both U-Boot builds use the corresponding sysroot to locate the compiler libraries.
-
-The CI workflows use [setup-toolchain.sh](scripts/setup-toolchain.sh) to install the two SHA-256-pinned Arm GNU Toolchain 15.2.Rel1 archives. To reproduce that toolchain in a separate shell, choose a new compiler directory and run the following commands.
-
-```bash
-export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-unset CROSS_COMPILE_R5 AARCH64_SYSROOT R5_SYSROOT
 gcc=$(bash scripts/setup-toolchain.sh "$PWD/out/compiler")
 export CROSS_COMPILE="${gcc%gcc}"
+"${CROSS_COMPILE}gcc" -dumpmachine
+"${CROSS_COMPILE}gcc" -dumpfullversion
 ```
 
-For an offline CI toolchain install, pass both original Arm archives after the target directory. For an offline boot build, point `SOM_FIXTURE_CACHE` to the public inputs listed in [prepare-dev-inputs.sh](scripts/prepare-dev-inputs.sh). Keep these development files outside the repository.
+Expect `aarch64-none-linux-gnu` and a 13.3.x version. The build finds the Cortex-R5F compiler next to this one. Set `CROSS_COMPILE_R5` only if you keep it elsewhere. To reuse the installed compiler in a new terminal:
+
+```bash
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+export CROSS_COMPILE="$PWD/out/compiler/arm-gnu-toolchain-13.3.rel1-x86_64-aarch64-none-linux-gnu/bin/aarch64-none-linux-gnu-"
+```
+
+> **Note:** For an offline install, pass the two original Arm archives to `setup-toolchain.sh` after the directory. For an offline boot build, set `SOM_FIXTURE_CACHE` to a directory with the public inputs listed in [prepare-dev-inputs.sh](scripts/prepare-dev-inputs.sh). Both are checked against pinned digests.
 
 ### 2.5 Base Root Filesystem
 

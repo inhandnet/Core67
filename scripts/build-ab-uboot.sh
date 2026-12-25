@@ -8,7 +8,6 @@ loader=${LOADER_VERSION:-1.0.0}
 [[ $loader =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 export GIT_CEILING_DIRECTORIES="$PWD/board-support" KBUILD_BUILD_USER=builder KBUILD_BUILD_HOST=local
 build=(make -C "$u" O="$o" ARCH=arm CROSS_COMPILE="${CROSS_COMPILE:?}" -j"${JOBS:-6}")
-if [[ -n ${AARCH64_SYSROOT:-} ]]; then build+=("CC=${CROSS_COMPILE}gcc --sysroot=$AARCH64_SYSROOT"); fi
 "${build[@]}" j722s_evm_a53_defconfig
 "$u/scripts/config" --file "$o/.config" --set-str LOCALVERSION "-core67-$loader" -d LOCALVERSION_AUTO -e SOM_AB -e SPL_FIT_SIGNATURE -e SPL_RSA -e SPL_RSA_VERIFY -e LZ4 \
     -d BOOTSTD -d EFI_LOADER -d CMD_BOOTEFI_SELFTEST -e USE_BOOTCOMMAND \

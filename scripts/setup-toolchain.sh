@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # Install the pinned Arm GNU compilers into a new directory: one for the
-# Cortex-A53 cores and one for the boot loader of the Cortex-R5F.
+# Cortex-A53 cores and one for the boot loader of the Cortex-R5F. GCC 13 is the
+# series of the TI SDK. The compilers of the SDK itself only work in the
+# directory where the 2.4 GB SDK was installed, so they are not used.
 set -euo pipefail
 umask 077
 
@@ -13,10 +15,10 @@ fi
 target=${1%/}
 shift
 [[ -n $target && ! -e $target && ! -L $target ]] || die "target exists: $target"
-version=15.2.rel1
+version=13.3.rel1
 declare -A sha256=(
-    [aarch64-none-linux-gnu]=9a685b335bd709d683a8c782253c37e8c36c10e6924e59e39d4769b02132eb43
-    [arm-none-eabi]=597893282ac8c6ab1a4073977f2362990184599643b4c5ee34870a8215783a16
+    [aarch64-none-linux-gnu]=322f0b4482fc0d9fa0bb468134841f08d8c554c54ff5aa29a13a7a24bf7e1eb5
+    [arm-none-eabi]=95c011cee430e64dd6087c75c800f04b9c49832cc1000127a92a97f9c8d83af4
 )
 
 # Stage on the same filesystem and install only after all checks succeed.
@@ -45,7 +47,7 @@ for triple in aarch64-none-linux-gnu arm-none-eabi; do
     rm -- "$archive"
     compiler="$stage/install/$name/bin/$triple-gcc"
     [[ -x $compiler && $("$compiler" -dumpmachine) == "$triple" ]] || die "unexpected compiler target: $name"
-    [[ $("$compiler" -dumpfullversion) == 15.2.* ]] || die "unexpected compiler version: $name"
+    [[ $("$compiler" -dumpfullversion) == "${version%.rel*}".* ]] || die "unexpected compiler version: $name"
 done
 mv -T -n -- "$stage/install" "$target"
 [[ ! -e $stage/install ]] || die "target appeared during installation: $target"

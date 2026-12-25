@@ -26,6 +26,10 @@ base=$(git log -1 --format=%H --fixed-strings --grep='sync(vendor): import TI J7
 test -n "$base" && git diff --stat "$base" HEAD -- board-support
 ```
 
+The build uses Arm GNU Toolchain 13.3.Rel1, which
+[setup-toolchain.sh](scripts/setup-toolchain.sh) downloads from Arm. The SDK itself comes with GCC 13.4.0.
+Its compilers are not part of this repository.
+
 The import excludes nested Git metadata, empty directories, development keys,
 test certificates and key fixtures, including the bundled mbedTLS test suite.
 [prepare-dev-inputs.sh](scripts/prepare-dev-inputs.sh) checks the public

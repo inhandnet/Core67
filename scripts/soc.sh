@@ -14,13 +14,15 @@ a8a38ec69cb5709a74e906adc32f13b8853c3830bd4ea835d971a4b3a6df0bbf  $fw/ti-sysfw/t
 SUM
 }
 
-# setup-toolchain.sh installs the compiler for the Cortex-R5F next to the main one.
+# setup-toolchain.sh installs the compiler for the Cortex-R5F next to the main one,
+# in a directory of the same name except for the target.
 r5_prefix() {
     local prefix=${CROSS_COMPILE_R5:-}
     if [[ -z $prefix ]]; then
-        prefix=$(dirname -- "${CROSS_COMPILE:?set CROSS_COMPILE}")/../..
-        prefix=$(realpath -m -- "$prefix")/arm-gnu-toolchain-15.2.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-
+        : "${CROSS_COMPILE:?set CROSS_COMPILE}"
+        prefix=${CROSS_COMPILE//aarch64-none-linux-gnu/arm-none-eabi}
     fi
-    [[ -x ${prefix}gcc ]] || { echo "Missing Cortex-R5F compiler: ${prefix}gcc" >&2; return 1; }
+    [[ $("${prefix}gcc" -dumpmachine 2> /dev/null) == arm* ]] ||
+        { echo "Missing Cortex-R5F compiler: set CROSS_COMPILE_R5" >&2; return 1; }
     printf '%s\n' "$prefix"
 }
