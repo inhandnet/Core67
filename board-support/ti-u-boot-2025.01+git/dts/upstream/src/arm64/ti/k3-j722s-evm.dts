@@ -187,6 +187,18 @@
 		reg = <0x48>;
 		ti,primary-pmic;
 		bootph-all;
+
+		/* The PMIC bind callback needs this subtree before SPL console init. */
+		regulators {
+			buck1 {
+				regulator-name = "vdd_io_1v8";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1800000>;
+				regulator-always-on;
+				regulator-boot-on;
+				bootph-all;
+			};
+		};
 	};
 };
 
