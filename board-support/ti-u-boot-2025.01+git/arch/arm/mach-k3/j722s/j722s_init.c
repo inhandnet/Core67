@@ -83,6 +83,8 @@ static void k3_spl_init(void)
 	 * K3_BOOT_PARAM_TABLE_INDEX can be over written by SPL MALLOC section.
 	 */
 	store_boot_info_from_rom();
+	/* Pinmux must be writable before early DM probes the WKUP pins. */
+	ctrl_mmr_unlock();
 
 	/* Init DM early */
 	ret = spl_early_init();
@@ -149,7 +151,6 @@ static void k3_spl_init(void)
 	/* Output System Firmware version info */
 	k3_sysfw_print_ver();
 
-	ctrl_mmr_unlock();
 
 	/* Output DM Firmware version info */
 	if (IS_ENABLED(CONFIG_ARM64))
