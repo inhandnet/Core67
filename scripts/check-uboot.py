@@ -72,10 +72,22 @@ for base,name,dt in [(out,'u-boot','dts/dt.dtb'), (out,'spl/u-boot-spl','spl/dts
     assert get(mmc1,'sdhci-caps-mask',['-t','x'])=='7 0'
     pmic=bus+'/bus@b00000/i2c@2b200000'
     assert get(pmic,'status')=='okay' and get(pmic+'/pmic@48','compatible')=='ti,tps65224-q1'
+    # Missing regulators makes tps65941_bind() fail before the SPL console.
+    chip=pmic+'/pmic@48'
+    assert 'regulators' in children(chip), (file, 'missing PMIC regulators')
+    assert 'buck1' in children(chip+'/regulators'), (file, 'missing PMIC buck1')
+    supply=chip+'/regulators/buck1'
+    assert get(supply,'regulator-name')=='vdd_io_1v8'
+    for bound in ('min','max'):
+        assert get(supply,'regulator-'+bound+'-microvolt')=='1800000', (file, bound)
+    assert {'regulator-always-on','regulator-boot-on'} <= set(props(supply)), file
     if base==first:
+        for option in ('CONFIG_PMIC_TPS65941','CONFIG_DM_REGULATOR_TPS65941'):
+            assert r5.get(option)=='y', option
         assert get('/aliases','remoteproc0') and get('/a53@0','compatible')=='ti,am654-rproc'
         limit = int(r5['CONFIG_SPL_MAX_SIZE'],0)
         payload = (first/'spl/u-boot-spl.bin').read_bytes()
+        assert payload==(first/'spl/u-boot-spl-nodtb.bin').read_bytes()+file.read_bytes()
         assert len(payload) <= limit, (len(payload), limit)
         assert b'PMIC watchdog: on hold' in payload
     elif not spl:

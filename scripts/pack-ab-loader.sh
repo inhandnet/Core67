@@ -15,6 +15,7 @@ grep -qx CONFIG_SOM_AB=y "$obj/.config"
 test "$(fdtget "$package/control.dtb" "/signature/key-$fit_label" required)" = conf
 mkdir "$package/loader"
 check_loader_inputs
+python3 -IB scripts/check-uboot.py "$obj" AM6734
 cmp "$boot/bl31.bin" "$out/tfa/k3/lite/release/bl31.bin"
 cmp "$boot/bl32.bin" "$out/optee/core/tee-pager_v2.bin"
 grep -Fxq CFG_TEE_CORE_LOG_LEVEL=1 "$out/optee/conf.mk"
