@@ -1621,6 +1621,10 @@ static int k3_r5_cluster_rproc_init(struct platform_device *pdev)
 		/* error recovery is not supported at present */
 		rproc->recovery_disabled = true;
 
+		/* Keep userspace from stopping the system device manager. */
+		if (core->attach_only && of_machine_is_compatible("inhand,core67"))
+			rproc->sysfs_read_only = true;
+
 		kproc = rproc->priv;
 		kproc->cluster = cluster;
 		kproc->core = core;

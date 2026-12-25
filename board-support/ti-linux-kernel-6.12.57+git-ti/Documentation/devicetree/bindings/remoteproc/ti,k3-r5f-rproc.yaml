@@ -186,6 +186,12 @@ patternProperties:
 # --------------------
 # The following properties are optional properties for each of the R5F cores:
 
+      ti,rproc-attach-only:
+        type: boolean
+        description: |
+          The boot firmware manages the core's lifecycle. Linux only
+          attaches to the running processor for IPC.
+
       inhand,optional-firmware:
         type: boolean
         description: |

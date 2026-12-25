@@ -106,6 +106,7 @@ def check(tree, installer=False):
     expect(pmic_bus + "/pmic@48", "system-power-controller", [])
     dm = bus + "/bus@b00000/r5fss@78000000/r5f@78000000"
     require(status(dm), "okay", "device manager core")
+    expect(dm, "ti,rproc-attach-only", [])
     require("inhand,optional-firmware" in read("-p", tree, dm).split(), False, "optional DM firmware")
     # The switch on the module needs its reset and link lines on every carrier.
     for name, line in (("switch-link-hog", 0), ("switch-reset-hog", 4)):
@@ -152,6 +153,7 @@ def check(tree, installer=False):
         core = f"{bus}/{path}"
         require(status(core), "okay", core + " status")
         expect(core, "inhand,optional-firmware", [])
+        require("ti,rproc-attach-only" in read("-p", tree, core).split(), False, core + " must support boot")
         expect(core, "firmware-name", f"j722s-{domain}-r5f0_0-fw")
         require(len(cells(core, "memory-region")), count, core + " memory")
     # Without this phandle the whole display driver fails to probe.

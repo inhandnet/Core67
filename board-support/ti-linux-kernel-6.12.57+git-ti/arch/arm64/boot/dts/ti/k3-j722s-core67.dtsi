@@ -377,6 +377,8 @@
 };
 
 &wkup_r5fss0_core0 {
+	/* The boot chain owns the system device manager. */
+	ti,rproc-attach-only;
 	mboxes = <&mailbox0_cluster0 &mbox_wkup_r5_0>;
 	memory-region = <&wkup_r5fss0_core0_dma_memory_region>,
 			<&wkup_r5fss0_core0_memory_region>;
