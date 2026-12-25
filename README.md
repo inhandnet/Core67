@@ -647,7 +647,9 @@ Linux reserves the first MiB of each core’s DDR area at `0xa1000000` and `0xa2
 
 To start firmware at each boot, save it in `/lib/firmware` under the name in the table. To exchange messages with Linux, use RPMsg. Load `rpmsg_ctrl` and `rpmsg_char` for access from an application.
 
-For an IPC echo test, check the memory map of the J722S example before loading it. The MCU example may send logs over `ttyS1`. Disconnect that RS-485 port during the test.
+The image ships without firmware for the two application cores. A core stays `offline` if its default file is missing at boot. For automatic startup, check the filename, symlink target and file availability at boot.
+
+Before running a J722S IPC echo example, check its memory map and synchronize only with running peers. Repeated synchronization requests to inactive peers can fill a mailbox and stall later restarts. Core67 has no C75 cores. Linux uses MCU_UART0 as `ttyS1` (RS-485 P7). Disable logging on that UART in the example to avoid concurrent access.
 
 ---
 
