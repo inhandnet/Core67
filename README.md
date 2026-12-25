@@ -61,12 +61,12 @@ Board support package for the InHand Core67 system on module (SOM) and the Core6
 
 The Core67-EVK kit combines the Core67 SOM with the Core67-EVM carrier. This SDK targets the AM6734 (four Arm Cortex-A53 and three Cortex-R5F cores) with 1 GiB LPDDR4 and 8 GB eMMC. The AM6734 has real-time cores but no AI accelerator, GPU or video codec.
 
-Check [Releases](https://github.com/inhandnet/Core67/releases) for the hardware scope, validation status and checksums of a published version. Firmware without a board test in its release notes has not run on a board. Product guides are maintained separately.
+Core67 V1.0.0 uses [TI Processor SDK Linux for J722S 11.02.02.05](VENDOR_BASELINE.md). Board validation of this build is pending. The console examples below describe the expected output. Check [Releases](https://github.com/inhandnet/Core67/releases) for checksums and test results for each published image.
 
 ### 1.1 Components
 
-- **Boot firmware**: TF-A 2.15, OP-TEE 4.10 and U-Boot 2026.01, all built from source
-- **Linux kernel**: TI Linux RT 6.18.38 with Core67 device trees
+- **Boot firmware** includes TF-A 2.13, OP-TEE 4.7.0 and U-Boot 2025.01 built from the TI SDK sources.
+- **Linux kernel** uses TI Linux 6.12.57 with PREEMPT_RT enabled and the Core67 device trees.
 - **Root filesystem**: Debian 13 (arm64) with Wi-Fi, cellular, CAN, GPIO and Docker support
 - **Firmware images**: SD installer, eMMC image and signed A/B update bundle
 - **Security**: Signed boot chain, dm-verity, configurable login policy and audit log
@@ -95,7 +95,10 @@ The build entry points are in `scripts/`. This SDK has no top-level Makefile.
 | Item | Version | Where to check |
 | --- | --- | --- |
 | Firmware | `V1.0.0` | File name, `/etc/som-release` or `sudo somctl status` |
-| U-Boot | `2026.01-core67-1.0.0` | First lines on the serial console |
+| U-Boot | `2025.01-core67-1.0.0` | First lines on the serial console |
+| Linux | `6.12.57-core67` | `uname -r` after boot |
+
+The TF-A build embeds `v2.13.0(release):11.02.02.05` in `bl31.bin`. Check the BL31 and TI firmware banners on the serial console when validating a board.
 
 `VER` sets the firmware version. `LOADER_VERSION` sets the U-Boot suffix and defaults to `1.0.0`. Local test builds can add a `-devN` suffix, for example `V1.0.0-dev1`.
 
@@ -141,24 +144,34 @@ To reuse RAUC in a new terminal, run `export RAUC="$PWD/out/rauc/bin/rauc"`.
 
 ### 2.4 Toolchain
 
-The installer downloads Arm GNU Toolchain 15.2.Rel1 for AArch64 and for the Cortex-R5F, which runs the first boot stage. It verifies the SHA-256 of both:
+Use both GCC 13.4.0 compilers from [TI Processor SDK Linux for J722S 11.02.02.05](https://www.ti.com/tool/download/PROCESSOR-SDK-LINUX-J722S/11.02.02.05). Replace `/path/to/installed-sdk` with the directory containing `Rules.make` and keep these settings in the same shell for the build.
 
 ```bash
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+sdk=/path/to/installed-sdk
+export CROSS_COMPILE="$sdk/linux-devkit/sysroots/x86_64-arago-linux/usr/bin/aarch64-oe-linux/aarch64-oe-linux-"
+export CROSS_COMPILE_R5="$sdk/k3r5-devkit/sysroots/x86_64-arago-linux/usr/bin/arm-oe-eabi/arm-oe-eabi-"
+export AARCH64_SYSROOT="$sdk/linux-devkit/sysroots/aarch64-oe-linux"
+export R5_SYSROOT="$sdk/k3r5-devkit/sysroots/armv7at2hf-vfp-oe-eabi"
+for prefix in "$CROSS_COMPILE" "$CROSS_COMPILE_R5"
+do
+  "${prefix}gcc" -dumpmachine
+  "${prefix}gcc" -dumpfullversion
+done
+```
+
+The targets should be `aarch64-oe-linux` and `arm-oe-eabi`. Both U-Boot builds use the corresponding sysroot to locate the compiler libraries.
+
+The CI workflows use [setup-toolchain.sh](scripts/setup-toolchain.sh) to install the two SHA-256-pinned Arm GNU Toolchain 15.2.Rel1 archives. To reproduce that toolchain in a separate shell, choose a new compiler directory and run the following commands.
+
+```bash
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+unset CROSS_COMPILE_R5 AARCH64_SYSROOT R5_SYSROOT
 gcc=$(bash scripts/setup-toolchain.sh "$PWD/out/compiler")
 export CROSS_COMPILE="${gcc%gcc}"
-"${CROSS_COMPILE}gcc" -dumpmachine
-"${CROSS_COMPILE}gcc" -dumpfullversion
 ```
 
-Expect `aarch64-none-linux-gnu` and a 15.2.x version. The build finds the Cortex-R5F compiler next to this one. Set `CROSS_COMPILE_R5` only if you keep it elsewhere. To reuse the installed compiler in a new terminal:
-
-```bash
-export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-export CROSS_COMPILE="$PWD/out/compiler/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-linux-gnu/bin/aarch64-none-linux-gnu-"
-```
-
-> **Note:** For an offline install, pass the two original Arm archives to `setup-toolchain.sh` after the directory. For an offline boot build, set `SOM_FIXTURE_CACHE` to a directory with the public inputs listed in [prepare-dev-inputs.sh](scripts/prepare-dev-inputs.sh). Both are checked against pinned digests.
+For an offline CI toolchain install, pass both original Arm archives after the target directory. For an offline boot build, point `SOM_FIXTURE_CACHE` to the public inputs listed in [prepare-dev-inputs.sh](scripts/prepare-dev-inputs.sh). Keep these development files outside the repository.
 
 ### 2.5 Base Root Filesystem
 
@@ -187,12 +200,12 @@ The full build in [Section 5.1](#51-build-the-firmware) already includes these s
 
 | File | Description |
 | --- | --- |
-| `board-support/ti-u-boot-2026.01+git/configs/j722s_evm_{a53,r5}_defconfig` | Base U-Boot configurations of the two boot stages |
-| `board-support/ti-u-boot-2026.01+git/board/ti/j722s/` | Core67 startup, module identity and environment |
-| `board-support/ti-u-boot-2026.01+git/arch/arm/dts/k3-j722s-evm-u-boot.dtsi` | U-Boot device tree additions |
-| `board-support/ti-u-boot-2026.01+git/arch/arm/dts/k3-j722s-ddr-core67-lp4-1gb-3733.dtsi` | LPDDR4 settings, used by the first boot stage |
-| `board-support/trusted-firmware-a-2.15+git/` | TF-A source |
-| `board-support/optee-os-4.10.0+git/` | OP-TEE source |
+| `board-support/ti-u-boot-2025.01+git/configs/j722s_evm_{a53,r5}_defconfig` | Base U-Boot configurations of the two boot stages |
+| `board-support/ti-u-boot-2025.01+git/board/ti/j722s/` | Core67 startup, module identity and environment |
+| `board-support/ti-u-boot-2025.01+git/arch/arm/dts/k3-j722s-evm-u-boot.dtsi` | U-Boot device tree additions |
+| `board-support/ti-u-boot-2025.01+git/arch/arm/dts/k3-j722s-ddr-core67-lp4-1gb-3733.dtsi` | LPDDR4 settings, used by the first boot stage |
+| `board-support/trusted-firmware-a-2.13+git/` | TF-A source |
+| `board-support/optee-os-4.7.0+git/` | OP-TEE source |
 | `board-support/prebuilt-images/` | Three TI firmware inputs with pinned digests |
 
 The TI EVM file names are kept for easier upstream comparison. The output is not intended for a TI evaluation board.
@@ -210,7 +223,7 @@ mkdir -p "$OUT"
 bash scripts/prepare-dev-inputs.sh "$OUT/fixtures"
 bash scripts/build-atf.sh
 bash scripts/build-optee.sh
-u="$PWD/board-support/ti-u-boot-2026.01+git"
+u="$PWD/board-support/ti-u-boot-2025.01+git"
 bash scripts/build-uboot.sh "$u" "$OUT/uboot" AM6734
 /usr/bin/python3 -I scripts/check-uboot.py "$OUT/uboot" AM6734
 bash scripts/build-boot.sh
@@ -232,7 +245,7 @@ This builds a loader without the A/B boot flow, to check the components. The A/B
 
 ### 4.1 Related Files
 
-Device trees are in `board-support/ti-linux-kernel-6.18.38+git-ti-rt/arch/arm64/boot/dts/ti/`:
+Device trees are in `board-support/ti-linux-kernel-6.12.57+git-ti/arch/arm64/boot/dts/ti/`:
 
 | File | Description |
 | --- | --- |
@@ -240,7 +253,7 @@ Device trees are in `board-support/ti-linux-kernel-6.18.38+git-ti-rt/arch/arm64/
 | `k3-j722s-evm.dts` | Complete Core67-EVM device tree |
 | `k3-j722s-core67.dts` | SOM-only device tree used by the SD installer |
 
-The build applies `defconfig`, `ti_arm64_prune.config`, `ti_rt.config`, [hardware.config](configs/hardware.config) and [runtime.config](configs/runtime.config) in that order. Put permanent configuration changes in one of the last two files.
+Core67 enables real-time preemption through the SDK’s own `ti_rt.config` fragment. Measure application latency on the target board under the intended load. The build applies `defconfig`, `ti_arm64_prune.config`, `ti_rt.config`, [hardware.config](configs/hardware.config) and [runtime.config](configs/runtime.config) in that order. Put permanent configuration changes in one of the last two files.
 
 ### 4.2 Build Kernel and Modules
 
@@ -251,6 +264,7 @@ bash scripts/build-linux.sh
 dtb="$OUT/linux/arch/arm64/boot/dts/ti/k3-j722s-evm.dtb"
 /usr/bin/python3 -I scripts/check-linux.py "$dtb" AM6734
 cat "$OUT/linux/include/config/kernel.release"
+grep -Fx CONFIG_PREEMPT_RT=y "$OUT/linux/.config"
 ```
 
 | File under `$OUT/linux` | Description |
@@ -301,11 +315,10 @@ The SDK is signed with the public TI `custMpk` development key by default. Witho
 
 > **Security note:** The TI development private key is public and cannot prove who built the firmware. Use the default images for evaluation and development. Before shipping a product, set your own keys as described in [Section 9.2](#92-signing-keys). Never use the TI key for production or eFuse programming.
 
-Use a new `OUT` for every full build:
+Keep the toolchain settings from Section 2.4. Use a new `OUT` for every full build.
 
 ```bash
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-export CROSS_COMPILE="$PWD/out/compiler/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-linux-gnu/bin/aarch64-none-linux-gnu-"
 export RAUC="$PWD/out/rauc/bin/rauc"
 unset BASE KEYS BUILD_DIR FACTORY_RECORD POLICY SDFLASH_LEGACY_PREFIX LOADER_VERSION
 export OUT="$HOME/som-build-01"
@@ -359,19 +372,19 @@ sync
    ```
    startup: boot medium eMMC (mmc0)
    startup: checking SD for flasher.itb
-   SDFLASH card; starting the flasher
+   startup: SDFLASH card; starting the flasher
    ```
 
 3. Keep the power on until `done:` and `written to the eMMC` appear.
 4. Remove the card. The board restarts from eMMC automatically.
 
-An empty slot or a data card does not affect eMMC boot. If the installer signature is rejected, U-Boot prints `SDFLASH card not used` and continues from eMMC. If the ROM started from the SD card, U-Boot stops and restarts the board after 30 seconds.
+An empty slot or a data card does not affect eMMC boot. If the installer signature is rejected, U-Boot prints `SDFLASH card not used` and continues from eMMC. If the ROM started from the SD card and the flasher fails to boot, U-Boot waits 30 seconds and restarts the board.
 
 ### 5.5 Flash a Blank Board or Replace Other Firmware
 
 Use this method when the eMMC is empty or its loader does not check the SD card. The module sets the boot mode, so there is no jumper. The ROM tries the eMMC first and starts from the SD card when the eMMC has no loader.
 
-> **Warning:** Write and check the SDFLASH card before step 1. Without a loader in the eMMC, the board starts only from that card. This procedure was tested on a Core67-EVM with firmware V1.0.0.
+> **Warning:** Write and check the SDFLASH card before step 1. Without a loader in the eMMC, the board starts only from that card. Confirm the card is suitable for this module before erasing a working loader.
 
 1. If other firmware is installed, back up your data and erase its loader from the running system. Check with `lsblk` that `mmcblk0` is the eMMC. After this command the board starts only from the card:
 
@@ -380,12 +393,12 @@ Use this method when the eMMC is empty or its loader does not check the SD card.
    ```
 
    Skip this step for an empty eMMC.
-2. Disconnect power, insert the card and power on. Check for U-Boot `1.0.0` and these lines:
+2. Disconnect power, insert the card and power on. Look for U-Boot `2025.01-core67-1.0.0` and the SD boot messages.
 
    ```
    Trying to boot from MMC2
    startup: boot medium SD card (mmc1)
-   SDFLASH card; starting the flasher
+   startup: SDFLASH card; starting the flasher
    ```
 
 3. Wait for `done:` and `written to the eMMC`.
@@ -465,15 +478,14 @@ Docker starts on first use, or after boot if containers already exist. The first
 
 ### 7.3 Startup Messages
 
-Kernel messages and service status remain visible on the serial console. These messages are expected and do not mean a fault:
+Use the serial console to investigate startup messages. Confirm the cause on the device before dismissing a warning.
 
 | Message | Meaning and action |
 | --- | --- |
-| `low voltage detected, date/time is not reliable until set` | The RTC lost power or was never set. Connect to the network and wait for time synchronization. The Core67-EVM has no RTC battery, so the message returns after every power cycle. |
-| `Use random MAC address` | The board has no factory identity record. The first Ethernet port uses the address stored in the SoC. The second port gets a random address at each boot. |
-| `Fixed dependency cycle(s)` | Information only. The kernel resolved references between display devices. |
-| `Direct firmware load for j722s-mcu-r5f0_0-fw failed` (or `main`) | No firmware is installed for a real-time core. Install yours or ignore the message. |
-| `of_irq_parse_pci: failed with rc=-22` | The PCIe controller driver has no legacy interrupts. NVMe drives use MSI and are not affected. |
+| `low voltage detected, date/time is not reliable.` | Set or synchronize the clock after loss of RTC power. Check the RTC supply if the message persists. |
+| `Use random MAC address` | Check the module identity record and run `ip link` to identify the address assigned to each interface. |
+| `Direct firmware load for j722s-mcu-r5f0_0-fw failed` (or `main`) | If you need that core, check the firmware file name and path in Section 10.1. |
+| `of_irq_parse_pci: failed with rc=-22` | Check the PCIe endpoint and its interrupt mode. Verify the drive with `lsblk` before relying on NVMe storage. |
 
 To check the clock, run `date -u` and `chronyc tracking`.
 
@@ -483,10 +495,10 @@ U-Boot has networking disabled. It reads the serial number and Ethernet addresse
 
 ## 8. System Updates
 
-Updates use [RAUC](https://rauc.io/). `rauc install` writes the bundle to the inactive slot. The new version starts after a separate reboot:
+Use [RAUC](https://rauc.io/) with a signed bundle for your target release. The example uses V1.0.0. `rauc install` writes to the inactive slot. Reboot separately to activate it.
 
 ```bash
-sudo rauc install /path/to/Core67-V1.0.1.raucb
+sudo rauc install /path/to/Core67-V1.0.0.raucb
 sudo reboot
 ```
 
@@ -502,7 +514,7 @@ The new slot is confirmed only when setup is complete, the mounts work and dm-ve
 
 - The default policy rejects firmware older than the running version. SDFLASH does not apply this limit.
 - An older standalone SD system cannot install the `.raucb` file directly.
-- The shared loader is replaced only when the bundle has a higher `LOADER_VERSION`.
+- The shared loader is replaced only when the bundle has a higher `LOADER_VERSION`. To replace an older loader that has the same version suffix, back up your data and reinstall with SDFLASH.
 
 ---
 
@@ -568,9 +580,9 @@ This table describes the software configuration. Confirm the module revision, th
 | Memory | 1 GiB LPDDR4 at `0x80000000` |
 | Storage | `mmc0` eMMC, `mmc1` SD card, `mmc2` SDIO Wi-Fi. SD cards and USB sticks can use FAT32, exFAT or ext4. |
 | Debug console | UART0, `ttyS2`, 115200 8N1 |
-| Serial ports | Eight RS-485 ports: `ttyS0`, `ttyS1` and `ttyS3` to `ttyS8` |
-| Ethernet | One 10/100/1000 Mbps RGMII port. One 100 Mbps port to the five-port switch on the module. |
-| CAN | Six CAN FD ports, `can0` to `can5`: four in the SoC and two behind SPI. `ls -l /sys/class/net/can*/device` shows which is which. |
+| Serial ports | Eight RS-485 ports on `ttyS0`, `ttyS1` and `ttyS3` to `ttyS8`. `ttyS5` and `ttyS8` switch direction automatically. The others use active-low RTS. |
+| Ethernet | `ethernet0` is the 10/100/1000 Mbps RGMII port. `ethernet1` connects to the five-port switch at 100 Mbps. Check the interface names with `ip link`. |
+| CAN | Six CAN FD ports. Device tree aliases `can0`–`can3` select the four on-chip controllers and `can4`–`can5` select the two SPI controllers. Verify Linux numbering with `ls -l /sys/class/net/can*/device`. |
 | Wireless | RTL8821CS, SDIO Wi-Fi. Its Bluetooth part shares UART0 with the debug console on the EVM and is not enabled. |
 | Cellular | USB modem support for EC200M, EC200S and EC200G |
 | Display | 1024×600 LVDS panel |
@@ -580,9 +592,11 @@ This table describes the software configuration. Confirm the module revision, th
 | Audio | TLV320AIC3106 headphone and microphone |
 | SPI | SPI NOR flash on SPI0 |
 | RTC | PCF8563 (`rtc0`), SoC RTC (`rtc1`) |
-| Watchdog | SoC watchdog, 60 seconds. Linux starts it, so it does not cover the boot loader or the early start of Linux. A board that hangs there needs a power cycle. |
+| Watchdog | The R5 SPL requests a hold on the PMIC watchdog. Linux starts the SoC watchdog with a 60-second runtime setting. A hang before that point may require a power cycle. |
 | Real-time cores | Two Cortex-R5F cores for your firmware, through remoteproc and RPMsg. See Section 10.1. |
 | Not enabled | DSI display, cameras and the second LVDS output |
+
+J1.37 (GPIO0_29) and J1.39 (GPIO0_30) also select BOOTMODE14 and BOOTMODE15 respectively. Ensure the carrier preserves their strap levels during reset.
 
 Suspend is not supported. A driver or running service does not prove that an interface works. Test each required interface on the target carrier.
 
@@ -590,14 +604,14 @@ Suspend is not supported. A driver or running service does not prove that an int
 
 Two Cortex-R5F cores are free for your firmware. Build it with the TI MCU+ SDK for J722S.
 
-| Core | Name | Firmware started at boot | Memory for firmware |
+| Core | Name | Firmware started at boot | DDR for firmware load segments |
 | --- | --- | --- | --- |
-| MCU R5F | `79000000.r5f` | `j722s-mcu-r5f0_0-fw` | `0xa1000000` to `0xa1ffffff`, except `0xa13f0000` to `0xa13fffff` |
-| MAIN R5F | `78400000.r5f` | `j722s-main-r5f0_0-fw` | `0xa2000000` to `0xa2ffffff` |
+| MCU R5F | `79000000.r5f` | `j722s-mcu-r5f0_0-fw` | `0xa1100000` to `0xa13effff` and `0xa1400000` to `0xa1ffffff` |
+| MAIN R5F | `78400000.r5f` | `j722s-main-r5f0_0-fw` | `0xa2100000` to `0xa2ffffff` |
 
-Both cores share `0xa5000000` to `0xa6bfffff`, as in the TI examples. The third core, `78000000.r5f`, runs the TI device manager. Do not change it.
+Linux reserves the first MiB of each core’s DDR area at `0xa1000000` and `0xa2000000` for DMA. The cores share 28 MiB from `0xa5000000` through `0xa6bfffff`. The TI device manager runs on `78000000.r5f` and uses `0xa13f0000` through `0xa13fffff` for its stacks. Leave that 64 KiB range and the device manager core untouched.
 
-> **Warning:** Use only these addresses. Linux rejects firmware that loads elsewhere, but it cannot stop running firmware from writing to other memory and corrupting Linux.
+> **Warning** — Check each DDR load segment against the table, including its end address. Runtime writes outside the allocated ranges can corrupt other firmware or Linux.
 
 1. Find the core. The number after `remoteproc` can differ:
 
@@ -625,7 +639,7 @@ Both cores share `0xa5000000` to `0xa6bfffff`, as in the TI examples. The third 
 
 To start firmware at each boot, save it in `/lib/firmware` under the name in the table. To exchange messages with Linux, use RPMsg. Load `rpmsg_ctrl` and `rpmsg_char` for access from an application.
 
-The IPC echo firmware of TI (`ti-ipc/j722s` in ti-linux-firmware) is a quick test: `ipc_echo_test_mcu2_0_release_strip.xer5f` for the MCU core and `ipc_echo_test_mcu3_0_release_strip.xer5f` for the MAIN core. The one for the MCU core also prints its log on `ttyS1`, so disconnect that RS-485 port.
+For an IPC echo test, check the memory map of the J722S example before loading it. The MCU example may send logs over `ttyS1`. Disconnect that RS-485 port during the test.
 
 ---
 
@@ -680,4 +694,4 @@ See also the [TI source baseline](VENDOR_BASELINE.md) and [third-party notices](
 | Base archive is rejected | Compare its digest with `filesystem/debian/base.sha256`. |
 | Enabled unit list differs | Review the service change, then update `filesystem/debian/enabled-units.list`. |
 | SDFLASH card is ignored | Check the loader version and boot medium on the serial console, then see Section 5.5. |
-| Real-time core does not stop: `can't stop rproc: -16` | The firmware does not answer the stop request. Restart the board. The TI echo firmware stops responding when the same core is started for the fifth time after a board restart. |
+| `can't stop rproc: -16` | Check that the remote firmware acknowledges the stop request. Save its trace and the kernel log before restarting the board. |

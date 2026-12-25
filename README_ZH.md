@@ -61,12 +61,12 @@
 
 Core67-EVK 套件由 Core67 核心板和 Core67-EVM 开发底板组成。本 SDK 面向 AM6734（四个 Arm Cortex-A53 核和三个 Cortex-R5F 核）、1 GiB LPDDR4 和 8 GB eMMC。AM6734 有实时核，没有 AI 加速器、GPU 和视频编解码器。
 
-正式版本的适用硬件、验证状态和校验值请查看 [Releases](https://github.com/inhandnet/Core67/releases)。发布说明里没有板测结果的固件，还没有上板运行过。产品使用指南另行维护。
+Core67 V1.0.0 基于 [TI J722S Linux SDK 11.02.02.05](VENDOR_BASELINE.md)。这版固件尚待板测，下文串口示例为预期输出。已发布镜像的校验值和测试结果见 [Releases](https://github.com/inhandnet/Core67/releases)。
 
 ### 1.1 组件
 
-- **启动固件**：TF-A 2.15、OP-TEE 4.10 和 U-Boot 2026.01，均从源码构建
-- **Linux 内核**：TI Linux RT 6.18.38 和 Core67 设备树
+- **启动固件**包括 TF-A 2.13、OP-TEE 4.7.0 和 U-Boot 2025.01，均从 TI SDK 源码构建。
+- **Linux 内核**采用 TI Linux 6.12.57，启用 PREEMPT_RT，并加载 Core67 设备树。
 - **根文件系统**：Debian 13（arm64），支持 Wi-Fi、蜂窝网络、CAN、GPIO 和 Docker
 - **固件镜像**：SD 安装盘、eMMC 镜像和签名的 A/B 升级包
 - **安全功能**：启动链签名、dm-verity、可配置的登录策略和审计日志
@@ -95,7 +95,10 @@ Core67/
 | 项目 | 版本 | 查看位置 |
 | --- | --- | --- |
 | 固件 | `V1.0.0` | 文件名、`/etc/som-release` 或 `sudo somctl status` |
-| U-Boot | `2026.01-core67-1.0.0` | 串口最先输出的几行 |
+| U-Boot | `2025.01-core67-1.0.0` | 串口最先输出的几行 |
+| Linux | `6.12.57-core67` | 启动后运行 `uname -r` |
+
+本次编译的 `bl31.bin` 包含版本标记 `v2.13.0(release):11.02.02.05`。板测时请从串口启动日志核实 BL31 和 TI 固件的实际版本。
 
 `VER` 设置固件版本。`LOADER_VERSION` 设置 U-Boot 版本后缀，默认为 `1.0.0`。本地测试构建可加 `-devN` 后缀，例如 `V1.0.0-dev1`。
 
@@ -141,24 +144,34 @@ export RAUC=$(bash scripts/setup-rauc.sh "$PWD/out/rauc")
 
 ### 2.4 工具链
 
-安装脚本会下载 Arm GNU Toolchain 15.2.Rel1 的两个版本：AArch64 版，以及第一级启动程序所用的 Cortex-R5F 版。两者都校验 SHA-256：
+使用 [TI J722S Linux SDK 11.02.02.05](https://www.ti.com/tool/download/PROCESSOR-SDK-LINUX-J722S/11.02.02.05) 自带的两套 GCC 13.4.0。将 `/path/to/installed-sdk` 换成含 `Rules.make` 的安装目录，在同一终端中继续构建。
 
 ```bash
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+sdk=/path/to/installed-sdk
+export CROSS_COMPILE="$sdk/linux-devkit/sysroots/x86_64-arago-linux/usr/bin/aarch64-oe-linux/aarch64-oe-linux-"
+export CROSS_COMPILE_R5="$sdk/k3r5-devkit/sysroots/x86_64-arago-linux/usr/bin/arm-oe-eabi/arm-oe-eabi-"
+export AARCH64_SYSROOT="$sdk/linux-devkit/sysroots/aarch64-oe-linux"
+export R5_SYSROOT="$sdk/k3r5-devkit/sysroots/armv7at2hf-vfp-oe-eabi"
+for prefix in "$CROSS_COMPILE" "$CROSS_COMPILE_R5"
+do
+  "${prefix}gcc" -dumpmachine
+  "${prefix}gcc" -dumpfullversion
+done
+```
+
+两个目标应分别为 `aarch64-oe-linux` 和 `arm-oe-eabi`。两级 U-Boot 构建分别用对应的 sysroot 查找编译器库。
+
+CI 工作流使用 [setup-toolchain.sh](scripts/setup-toolchain.sh) 安装两套固定 SHA-256 的 Arm GNU Toolchain 15.2.Rel1。如需复现 CI 的工具链，请另开终端并使用新的编译器目录。
+
+```bash
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+unset CROSS_COMPILE_R5 AARCH64_SYSROOT R5_SYSROOT
 gcc=$(bash scripts/setup-toolchain.sh "$PWD/out/compiler")
 export CROSS_COMPILE="${gcc%gcc}"
-"${CROSS_COMPILE}gcc" -dumpmachine
-"${CROSS_COMPILE}gcc" -dumpfullversion
 ```
 
-预期输出 `aarch64-none-linux-gnu` 和 15.2.x 版本。构建时会自动找到装在旁边的 Cortex-R5F 编译器，只有把它放到别处时才需要设置 `CROSS_COMPILE_R5`。在新终端中复用已安装的编译器：
-
-```bash
-export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-export CROSS_COMPILE="$PWD/out/compiler/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-linux-gnu/bin/aarch64-none-linux-gnu-"
-```
-
-> **说明：** 离线安装时，把两个 Arm 原始压缩包的路径写在 `setup-toolchain.sh` 的目录参数后面。离线编译启动固件时，将 `SOM_FIXTURE_CACHE` 设为存放公开输入文件的目录，文件列表见 [prepare-dev-inputs.sh](scripts/prepare-dev-inputs.sh)。两者都会按固定摘要校验。
+离线安装 CI 工具链时，把两个 Arm 原始压缩包的路径写在目录参数后面。离线构建启动固件时，将 `SOM_FIXTURE_CACHE` 指向存放[公开开发输入文件](scripts/prepare-dev-inputs.sh)的目录。这些文件请放在仓库之外。
 
 ### 2.5 基础根文件系统
 
@@ -187,12 +200,12 @@ Debian 软件包会更新，新压缩包的摘要也会变化。更新 `base.sha
 
 | 文件 | 说明 |
 | --- | --- |
-| `board-support/ti-u-boot-2026.01+git/configs/j722s_evm_{a53,r5}_defconfig` | 两级启动程序的 U-Boot 基础配置 |
-| `board-support/ti-u-boot-2026.01+git/board/ti/j722s/` | Core67 启动流程、模块身份和环境变量 |
-| `board-support/ti-u-boot-2026.01+git/arch/arm/dts/k3-j722s-evm-u-boot.dtsi` | U-Boot 设备树补充 |
-| `board-support/ti-u-boot-2026.01+git/arch/arm/dts/k3-j722s-ddr-core67-lp4-1gb-3733.dtsi` | LPDDR4 参数，由第一级启动程序使用 |
-| `board-support/trusted-firmware-a-2.15+git/` | TF-A 源码 |
-| `board-support/optee-os-4.10.0+git/` | OP-TEE 源码 |
+| `board-support/ti-u-boot-2025.01+git/configs/j722s_evm_{a53,r5}_defconfig` | 两级启动程序的 U-Boot 基础配置 |
+| `board-support/ti-u-boot-2025.01+git/board/ti/j722s/` | Core67 启动流程、模块身份和环境变量 |
+| `board-support/ti-u-boot-2025.01+git/arch/arm/dts/k3-j722s-evm-u-boot.dtsi` | U-Boot 设备树补充 |
+| `board-support/ti-u-boot-2025.01+git/arch/arm/dts/k3-j722s-ddr-core67-lp4-1gb-3733.dtsi` | LPDDR4 参数，由第一级启动程序使用 |
+| `board-support/trusted-firmware-a-2.13+git/` | TF-A 源码 |
+| `board-support/optee-os-4.7.0+git/` | OP-TEE 源码 |
 | `board-support/prebuilt-images/` | 三件固定摘要的 TI 固件 |
 
 为便于和上游对比，保留了 TI EVM 文件名。产物不适用于 TI 原厂评估板。
@@ -210,7 +223,7 @@ mkdir -p "$OUT"
 bash scripts/prepare-dev-inputs.sh "$OUT/fixtures"
 bash scripts/build-atf.sh
 bash scripts/build-optee.sh
-u="$PWD/board-support/ti-u-boot-2026.01+git"
+u="$PWD/board-support/ti-u-boot-2025.01+git"
 bash scripts/build-uboot.sh "$u" "$OUT/uboot" AM6734
 /usr/bin/python3 -I scripts/check-uboot.py "$OUT/uboot" AM6734
 bash scripts/build-boot.sh
@@ -232,7 +245,7 @@ bash scripts/build-boot.sh
 
 ### 4.1 相关文件
 
-设备树位于 `board-support/ti-linux-kernel-6.18.38+git-ti-rt/arch/arm64/boot/dts/ti/`：
+设备树位于 `board-support/ti-linux-kernel-6.12.57+git-ti/arch/arm64/boot/dts/ti/`：
 
 | 文件 | 说明 |
 | --- | --- |
@@ -240,7 +253,7 @@ bash scripts/build-boot.sh
 | `k3-j722s-evm.dts` | 完整的 Core67-EVM 设备树 |
 | `k3-j722s-core67.dts` | SD 安装器使用的核心板设备树 |
 
-构建时依次应用 `defconfig`、`ti_arm64_prune.config`、`ti_rt.config`、[hardware.config](configs/hardware.config) 和 [runtime.config](configs/runtime.config)。需要长期保留的配置改动应写入最后两个文件之一。
+Core67 使用 SDK 自带的 `ti_rt.config` 启用实时抢占。应用延迟需在目标板和实际负载下测量。构建时依次应用 `defconfig`、`ti_arm64_prune.config`、`ti_rt.config`、[hardware.config](configs/hardware.config) 和 [runtime.config](configs/runtime.config)。需要长期保留的配置改动应写入最后两个文件之一。
 
 ### 4.2 编译内核与模块
 
@@ -251,6 +264,7 @@ bash scripts/build-linux.sh
 dtb="$OUT/linux/arch/arm64/boot/dts/ti/k3-j722s-evm.dtb"
 /usr/bin/python3 -I scripts/check-linux.py "$dtb" AM6734
 cat "$OUT/linux/include/config/kernel.release"
+grep -Fx CONFIG_PREEMPT_RT=y "$OUT/linux/.config"
 ```
 
 | `$OUT/linux` 下的文件 | 说明 |
@@ -301,11 +315,10 @@ SDK 默认使用 TI 公开的 `custMpk` 开发密钥签名。未设置 `KEYS` �
 
 > **安全说明：** TI 开发私钥是公开的，无法证明固件由谁构建。默认镜像用于评估和开发。产品出货前，请按[第 9.2 节](#92-签名密钥)换成自己的密钥。禁止将 TI 密钥用于生产或烧写 eFuse。
 
-每次完整构建都使用新的 `OUT`：
+保留第 2.4 节设置的工具链环境变量。每次完整构建都使用新的 `OUT`。
 
 ```bash
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
-export CROSS_COMPILE="$PWD/out/compiler/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-linux-gnu/bin/aarch64-none-linux-gnu-"
 export RAUC="$PWD/out/rauc/bin/rauc"
 unset BASE KEYS BUILD_DIR FACTORY_RECORD POLICY SDFLASH_LEGACY_PREFIX LOADER_VERSION
 export OUT="$HOME/som-build-01"
@@ -359,19 +372,19 @@ sync
    ```
    startup: boot medium eMMC (mmc0)
    startup: checking SD for flasher.itb
-   SDFLASH card; starting the flasher
+   startup: SDFLASH card; starting the flasher
    ```
 
 3. 保持供电，直到出现 `done:` 和 `written to the eMMC`。
 4. 拔出 SD 卡，板子会自动从 eMMC 重启。
 
-无卡或插入普通数据卡不影响 eMMC 启动。安装器签名被拒绝时，U-Boot 会输出 `SDFLASH card not used` 并继续从 eMMC 启动。如果 ROM 是从 SD 卡启动的，U-Boot 会停止启动，30 秒后重启板子。
+无卡或插入普通数据卡不影响 eMMC 启动。安装器签名被拒绝时，U-Boot 会输出 `SDFLASH card not used` 并继续从 eMMC 启动。如果 ROM 从 SD 卡启动且安装器启动失败，U-Boot 会等待 30 秒后重启板子。
 
 ### 5.5 烧录空板或替换其他固件
 
 eMMC 为空，或板上启动器不检查 SD 卡时，使用本方法。启动模式由核心板固定，没有跳线。芯片先从 eMMC 启动；eMMC 上没有启动器时，转到 SD 卡启动。
 
-> **警告：** 先写好 SDFLASH 卡并校验，再执行第 1 步。eMMC 上没有启动器后，板子只能从这张卡启动。本流程已在 Core67-EVM 上用 V1.0.0 固件测试。
+> **警告：** 先写好 SDFLASH 卡并校验，再执行第 1 步。eMMC 上没有启动器后，板子只能从这张卡启动。擦除现有启动器前，请确认安装卡与核心板匹配。
 
 1. 如果板上已有其他固件，请先备份数据，再在正在运行的系统里擦除它的启动器。先用 `lsblk` 确认 `mmcblk0` 是 eMMC。执行下面的命令后，板子只能从 SD 卡启动：
 
@@ -380,12 +393,12 @@ eMMC 为空，或板上启动器不检查 SD 卡时，使用本方法。启动�
    ```
 
    eMMC 为空时跳过这一步。
-2. 完全断电，插卡后上电。确认 U-Boot 版本为 `1.0.0`，并出现以下内容：
+2. 完全断电，插卡后上电。请核对 U-Boot 版本 `2025.01-core67-1.0.0` 和 SD 启动提示。
 
    ```
    Trying to boot from MMC2
    startup: boot medium SD card (mmc1)
-   SDFLASH card; starting the flasher
+   startup: SDFLASH card; starting the flasher
    ```
 
 3. 等待出现 `done:` 和 `written to the eMMC`。
@@ -465,15 +478,14 @@ Docker 在首次使用时启动。已有容器时，会在开机后自动启动�
 
 ### 7.3 启动日志说明
 
-串口会保留内核消息和服务状态。以下消息属于预期，不代表故障：
+从串口查看内核和服务的启动信息。遇到警告时，请在设备上核实原因。
 
 | 消息 | 含义与处理 |
 | --- | --- |
-| `low voltage detected, date/time is not reliable until set` | RTC 曾经断电或从未校时。联网并等待时间同步。Core67-EVM 没有 RTC 电池，每次断电后都会出现。 |
-| `Use random MAC address` | 板上没有出厂身份记录。第一网口使用芯片内置地址，第二网口每次启动使用随机地址。 |
-| `Fixed dependency cycle(s)` | 提示信息，表示内核已处理显示设备之间的引用。 |
-| `Direct firmware load for j722s-mcu-r5f0_0-fw failed`（或 `main`） | 实时核还没有安装固件。安装自己的固件，或忽略这条消息。 |
-| `of_irq_parse_pci: failed with rc=-22` | PCIe 控制器驱动不支持传统中断。NVMe 硬盘使用 MSI，不受影响。 |
+| `low voltage detected, date/time is not reliable.` | RTC 掉电后请校时或等待网络同步。若仍有提示，请检查 RTC 供电。 |
+| `Use random MAC address` | 核对模块身份记录，用 `ip link` 查看各网口实际地址。 |
+| `Direct firmware load for j722s-mcu-r5f0_0-fw failed`（或 `main`） | 若需要该实时核，请按第 10.1 节检查固件名称和路径。 |
+| `of_irq_parse_pci: failed with rc=-22` | 检查 PCIe 设备和中断模式。使用 NVMe 前请通过 `lsblk` 确认硬盘已识别。 |
 
 用 `date -u` 和 `chronyc tracking` 检查时间。
 
@@ -483,10 +495,10 @@ U-Boot 已关闭网络功能。它从 eMMC 的 boot0 或 boot1 读取序列号�
 
 ## 8. 系统升级
 
-系统升级使用 [RAUC](https://rauc.io/)。`rauc install` 将升级包写入非活动槽，单独重启后启用新版本：
+使用 [RAUC](https://rauc.io/) 安装目标版本的签名升级包，下面以 V1.0.0 为例。`rauc install` 将升级包写入非活动槽，单独重启后启用新版本。
 
 ```bash
-sudo rauc install /path/to/Core67-V1.0.1.raucb
+sudo rauc install /path/to/Core67-V1.0.0.raucb
 sudo reboot
 ```
 
@@ -502,7 +514,7 @@ sudo rauc status
 
 - 默认策略禁止安装比当前运行版本更旧的固件，SDFLASH 不受此限制。
 - 旧的独立 SD 系统不能直接安装 `.raucb` 文件。
-- 只有升级包中的 `LOADER_VERSION` 更高时，才会更新共享启动器。
+- 只有升级包中的 `LOADER_VERSION` 更高时，才会更新共享启动器。如需替换版本后缀相同的旧启动器，请先备份数据，再使用 SDFLASH 重装。
 
 ---
 
@@ -568,9 +580,9 @@ AM6734 暂不提供工厂锁定，构建脚本会拒绝启用它。镜像内是�
 | 内存 | 1 GiB LPDDR4，起始地址 `0x80000000` |
 | 存储 | `mmc0` eMMC、`mmc1` SD 卡、`mmc2` SDIO Wi-Fi。SD 卡和 U 盘可用 FAT32、exFAT 或 ext4。 |
 | 调试串口 | UART0，`ttyS2`，115200 8N1 |
-| 串口 | 八路 RS-485：`ttyS0`、`ttyS1` 和 `ttyS3` 至 `ttyS8` |
-| 以太网 | 一个 10/100/1000 Mbps RGMII 网口；一个 100 Mbps 端口，接核心板上的五口交换机 |
-| CAN | 六路 CAN FD，`can0` 至 `can5`：四路在芯片内，两路经 SPI 扩展。用 `ls -l /sys/class/net/can*/device` 查看对应关系。 |
+| 串口 | 八路 RS-485 使用 `ttyS0`、`ttyS1` 和 `ttyS3` 至 `ttyS8`。`ttyS5` 和 `ttyS8` 自动切换方向，其余由低电平有效的 RTS 控制。 |
+| 以太网 | `ethernet0` 为 10/100/1000 Mbps RGMII 网口，`ethernet1` 以 100 Mbps 连接五口交换机。用 `ip link` 查看实际网口名。 |
+| CAN | 六路 CAN FD。设备树别名 `can0` 至 `can3` 对应芯片内四路，`can4`、`can5` 对应 SPI 扩展的两路。用 `ls -l /sys/class/net/can*/device` 核对 Linux 实际编号。 |
 | 无线 | RTL8821CS，SDIO Wi-Fi。EVM 上它的蓝牙与调试串口共用 UART0，没有启用。 |
 | 蜂窝网络 | 支持 EC200M、EC200S 和 EC200G USB 模组 |
 | 显示 | 1024×600 LVDS 屏 |
@@ -580,9 +592,11 @@ AM6734 暂不提供工厂锁定，构建脚本会拒绝启用它。镜像内是�
 | 音频 | TLV320AIC3106 耳机和麦克风 |
 | SPI | SPI0 连接 SPI NOR Flash |
 | RTC | PCF8563（`rtc0`）、SoC RTC（`rtc1`） |
-| 看门狗 | 芯片内置看门狗，60 秒，由 Linux 启动，因此不覆盖启动器和 Linux 启动初期。在这些阶段卡死时需要重新上电。 |
+| 看门狗 | R5 SPL 请求保持 PMIC 看门狗的长窗口。Linux 启动芯片内置看门狗，运行期超时设置为 60 秒。此前卡死可能需要重新上电。 |
 | 实时核 | 两个 Cortex-R5F 核可运行自己的固件，通过 remoteproc 和 RPMsg 使用，见 10.1 节。 |
 | 未启用 | DSI 显示、摄像头和第二路 LVDS |
+
+J1.37（GPIO0_29）和 J1.39（GPIO0_30）分别兼作 BOOTMODE14、BOOTMODE15。复位时底板电路应保持这两脚的启动配置电平。
 
 不支持休眠。驱动或服务正常运行不能证明接口可用。请在目标底板上逐项测试所需接口。
 
@@ -590,14 +604,14 @@ AM6734 暂不提供工厂锁定，构建脚本会拒绝启用它。镜像内是�
 
 两个 Cortex-R5F 核可运行自己的固件。用 TI 的 J722S MCU+ SDK 编译固件。
 
-| 核 | 名称 | 开机自动启动的固件名 | 固件可用的内存 |
+| 核 | 名称 | 开机自动启动的固件名 | 固件可装载的 DDR 地址 |
 | --- | --- | --- | --- |
-| MCU R5F | `79000000.r5f` | `j722s-mcu-r5f0_0-fw` | `0xa1000000` 至 `0xa1ffffff`，其中 `0xa13f0000` 至 `0xa13fffff` 除外 |
-| MAIN R5F | `78400000.r5f` | `j722s-main-r5f0_0-fw` | `0xa2000000` 至 `0xa2ffffff` |
+| MCU R5F | `79000000.r5f` | `j722s-mcu-r5f0_0-fw` | `0xa1100000` 至 `0xa13effff` 和 `0xa1400000` 至 `0xa1ffffff` |
+| MAIN R5F | `78400000.r5f` | `j722s-main-r5f0_0-fw` | `0xa2100000` 至 `0xa2ffffff` |
 
-两个核共用 `0xa5000000` 至 `0xa6bfffff`，与 TI 示例相同。第三个核 `78000000.r5f` 运行 TI device manager，不要改动它。
+Linux 在 `0xa1000000` 和 `0xa2000000` 处各预留 1 MiB 供 DMA 使用。两核共享 `0xa5000000` 至 `0xa6bfffff` 的 28 MiB。TI 设备管理固件在 `78000000.r5f` 上运行，使用 `0xa13f0000` 至 `0xa13fffff` 的 64 KiB 作为栈。请勿占用这段地址或更改该核。
 
-> **警告：** 只使用上表的地址。固件的装载地址超出范围时，Linux 会拒绝加载；但固件运行后写其他内存，Linux 拦不住，会破坏系统。
+> **警告**　请对照上表核对 DDR 中每个装载段的起止地址。运行期间越界写入会破坏其他固件或 Linux。
 
 1. 找到要用的核，`remoteproc` 后面的编号可能不同：
 
@@ -625,7 +639,7 @@ AM6734 暂不提供工厂锁定，构建脚本会拒绝启用它。镜像内是�
 
 需要开机自动启动时，把固件按表中的名字保存到 `/lib/firmware`。与 Linux 收发消息使用 RPMsg；应用程序访问时，先加载 `rpmsg_ctrl` 和 `rpmsg_char`。
 
-可以用 TI 的 IPC 回显固件快速测试（ti-linux-firmware 的 `ti-ipc/j722s`）：MCU 核用 `ipc_echo_test_mcu2_0_release_strip.xer5f`，MAIN 核用 `ipc_echo_test_mcu3_0_release_strip.xer5f`。MCU 核的这个固件还会往 `ttyS1` 打印日志，测试时请断开这路 RS-485。
+用 J722S IPC 回显示例测试前，请核对示例的内存布局。MCU 示例可能使用 `ttyS1` 打印日志，测试时请断开这路 RS-485。
 
 ---
 
@@ -680,4 +694,4 @@ cat out/notes/CHANGELOG.zh.md
 | 基础压缩包被拒绝 | 用 `filesystem/debian/base.sha256` 核对摘要。 |
 | 启用的服务清单不一致 | 审阅服务变化，再更新 `filesystem/debian/enabled-units.list`。 |
 | SDFLASH 卡没有生效 | 从串口确认启动器版本和启动介质，再参阅第 5.5 节。 |
-| 实时核停不下来，出现 `can't stop rproc: -16` | 固件没有回应停止请求，需要重启板子。板子重启后，TI 回显固件在同一个核上第 5 次启动时会停止响应。 |
+| `can't stop rproc: -16` | 检查实时核固件是否响应停止请求。重启板子前请保存固件跟踪记录和内核日志。 |
