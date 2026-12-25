@@ -23,7 +23,7 @@ grep -Fxq CONFIG_K3_OPTEE_LOAD_ADDR=0x9e800000 "$obj/.config"
 # Repacking with another TA public key requires rebuilding BL32.
 check=$(mktemp)
 trap 'rm -f "$check"' EXIT
-python3 -IB board-support/optee-os-4.10.0+git/scripts/pem_to_pub_c.py --prefix ta_pub_key \
+python3 -IB board-support/optee-os-4.7.0+git/scripts/pem_to_pub_c.py --prefix ta_pub_key \
     --key "$KEYS/optee/ta-public.pem" --out "$check"
 cmp "$check" "$out/optee/core/ta_pub_key.c" || { echo 'TA key changed, run a full build' >&2; exit 1; }
 python3 -I scripts/pack_loader.py "$out" "$package/loader" --keys "$(realpath -e "${KEYS:?}/boot")" \

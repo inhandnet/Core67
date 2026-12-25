@@ -4,7 +4,7 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
-src="$PWD/board-support/optee-os-4.10.0+git"
+src="$PWD/board-support/optee-os-4.7.0+git"
 out=$(realpath -m "${OUT:-$PWD/out}")
 obj="$out/optee"
 boot="$out/boot"
