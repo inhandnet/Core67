@@ -16,6 +16,7 @@
 #include <linux/irqdomain.h>
 #include <linux/mfd/syscon.h>
 #include <linux/of.h>
+#include <linux/of_pci.h>
 #include <linux/pci.h>
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
@@ -459,6 +460,22 @@ static const struct of_device_id of_j721e_pcie_match[] = {
 	{},
 };
 
+/*
+ * Core67 routes Root Port services via MSI. The controller's link_state
+ * interrupt is separate and cannot translate a legacy PCI interrupt pin.
+ * Keep OF lookup for endpoints and any port with its own interrupt data.
+ */
+static int core67_pcie_map_irq(const struct pci_dev *dev, u8 slot, u8 pin)
+{
+	if (pci_is_root_bus(dev->bus) &&
+	    pci_pcie_type(dev) == PCI_EXP_TYPE_ROOT_PORT &&
+	    !pci_device_to_OF_node(dev) && pci_msi_enabled() &&
+	    (dev->msi_cap || dev->msix_cap))
+		return 0;
+
+	return of_irq_parse_and_map_pci(dev, slot, pin);
+}
+
 static int j721e_pcie_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -498,6 +515,14 @@ static int j721e_pcie_probe(struct platform_device *pdev)
 
 		if (!data->byte_access_allowed)
 			bridge->ops = &cdns_ti_pcie_host_ops;
+		if (data == &j722s_pcie_rc_data &&
+		    of_machine_is_compatible("inhand,core67-evm") &&
+		    of_property_present(node, "msi-map") &&
+		    !of_property_present(node, "interrupt-map") &&
+		    !of_property_present(node, "interrupt-map-mask") &&
+		    !of_property_present(node, "#interrupt-cells"))
+			bridge->map_irq = core67_pcie_map_irq;
+
 		rc = pci_host_bridge_priv(bridge);
 		rc->quirk_retrain_flag = data->quirk_retrain_flag;
 		rc->quirk_detect_quiet_flag = data->quirk_detect_quiet_flag;
