@@ -17,8 +17,8 @@ fetch() {
     (cd "$dest" && printf '%s  %s\n' "$sum" "$name" | sha256sum -c --status -) ||
         { echo "Unexpected upstream test fixture: $name" >&2; exit 1; }
 }
-uboot=https://raw.githubusercontent.com/u-boot/u-boot/v2026.01/arch/arm/mach-k3/keys
+uboot=https://raw.githubusercontent.com/u-boot/u-boot/v2025.01/arch/arm/mach-k3/keys
 fetch custMpk.key 195a8e888d4907459b65ba9821c9cad694b61e1cd7dc0fc8475729efcd6c2613 "$uboot/custMpk.key"
 fetch custMpk.crt a8ae29d0845832350be3695db6df5bbfe54cae36aff543a09ddefcd97f701a67 "$uboot/custMpk.crt"
 fetch default.pem ada6d2fd62ea342934ebc0fcefe133af320d1dea2d817e176ddac27c3abd11a2 \
-    https://raw.githubusercontent.com/OP-TEE/optee_os/753afbbee1682f5d16fd30e87b31058a4fd4f4b8/keys/default.pem
+    https://raw.githubusercontent.com/OP-TEE/optee_os/a9690ae39995af36a31b7a4f446f27ea0787e3a4/keys/default.pem

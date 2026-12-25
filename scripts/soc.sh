@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # Inputs of the J722S loader. Sourced by the build scripts from the repository root.
-uboot="$PWD/board-support/ti-u-boot-2026.01+git"
+uboot="$PWD/board-support/ti-u-boot-2025.01+git"
 fw="$PWD/board-support/prebuilt-images/j722s-evm"
 ddr="$uboot/arch/arm/dts/k3-j722s-ddr-core67-lp4-1gb-3733.dtsi"
 
 # The R5 SPL initializes the memory and starts the TI firmware. Both are pinned.
 check_loader_inputs() {
     sha256sum --check --quiet - <<SUM
-5e99c9b715f50b8b9d8e17ced06b0e198fecb8040d4d0ee55233ad6eeedabd87  $fw/ti-sysfw/ti-fs-firmware-j722s-hs-fs-enc.bin
-78e7b201d3099caeda67d5e609b909068fe98e7413e712408859bea6c26352a8  $fw/ti-sysfw/ti-fs-firmware-j722s-hs-fs-cert.bin
-412e2805a03d2057f5570e47320e81df7db04a3f6ebe91c7044622a5f134e096  $fw/ti-dm/j722s/ipc_echo_testb_mcu1_0_release_strip.xer5f
+77ebd74ba0a87acfd1baac71f8852a740f2981eb1f820d1be082bf5474633034  $fw/ti-sysfw/ti-fs-firmware-j722s-hs-fs-enc.bin
+a8a38ec69cb5709a74e906adc32f13b8853c3830bd4ea835d971a4b3a6df0bbf  $fw/ti-sysfw/ti-fs-firmware-j722s-hs-fs-cert.bin
+017fa5cc85df190a141b72d66a3a92940d2a80da8b71bc3f396f950ed40b34f3  $fw/ti-dm/j722s/ipc_echo_testb_mcu1_0_release_strip.xer5f
 0dd98980349b8271e4623ba93e7073f781ac6c8262a9ee9516f5a4655b66ddb5  $ddr
 SUM
 }

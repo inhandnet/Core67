@@ -11,6 +11,7 @@ prefix=$(r5_prefix)
 export GIT_CEILING_DIRECTORIES="$PWD/board-support" KBUILD_BUILD_USER=builder KBUILD_BUILD_HOST=local
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1767225600}
 build=(make -C "$uboot" O="$o" ARCH=arm CROSS_COMPILE="$prefix" -j"${JOBS:-6}")
+if [[ -n ${R5_SYSROOT:-} ]]; then build+=("CC=${prefix}gcc --sysroot=$R5_SYSROOT"); fi
 "${build[@]}" j722s_evm_r5_defconfig
 "$uboot/scripts/config" --file "$o/.config" --set-str LOCALVERSION "$version" -d LOCALVERSION_AUTO
 "${build[@]}" olddefconfig

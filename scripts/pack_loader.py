@@ -14,7 +14,7 @@ import sys
 import tempfile
 
 SDK = Path(__file__).resolve().parents[1]
-SRC = SDK / "board-support/ti-u-boot-2026.01+git"
+SRC = SDK / "board-support/ti-u-boot-2025.01+git"
 FW = SDK / "board-support/prebuilt-images/j722s-evm"
 KEYDIR = Path("arch/arm/mach-k3/keys")
 

@@ -33,7 +33,7 @@ def som_layout_text(data):
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     data = tomllib.loads((root / 'layout/layout.toml').read_text())
-    h = root / 'board-support/ti-u-boot-2026.01+git/include/configs/som-layout.h'
+    h = root / 'board-support/ti-u-boot-2025.01+git/include/configs/som-layout.h'
     flags = '#define SOM_BOOTCTL_FLAGS "' + data['image']['bootctl_writable'] + '"'
     h.write_text(som_layout_text(data).replace('#endif /* _SOM_LAYOUT_H */', flags + '\n#endif /* _SOM_LAYOUT_H */'))
     (root/'layout/bootctl-default.env').write_text(''.join(f"{k}={v}\n" for k,v in data['factory'].items()))

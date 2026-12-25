@@ -9,7 +9,7 @@ S=R/"filesystem/overlay/usr/lib/som-ota"
 class Installer(unittest.TestCase):
     def test_boot_media(self):
         """Run startup_boot with simulated media. A successful boot never returns."""
-        src = R / "board-support/ti-u-boot-2026.01+git/board/ti/j722s/som-startup.c"
+        src = R / "board-support/ti-u-boot-2025.01+git/board/ti/j722s/som-startup.c"
         code = r"""
 #include <assert.h>
 #include <stdbool.h>
@@ -282,7 +282,7 @@ class Local(unittest.TestCase):
         self.invoke("audit-boot")
         self.assertIn("EFUSE_REQ=0",state.read_text())
     def test_uboot_slot_engine(self):
-        c=(R/"board-support/ti-u-boot-2026.01+git/board/ti/j722s/som-startup.c").read_text()
+        c=(R/"board-support/ti-u-boot-2025.01+git/board/ti/j722s/som-startup.c").read_text()
         code="""#include <stdbool.h>
 #include <stdio.h>
 #include <assert.h>

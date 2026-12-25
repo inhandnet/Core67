@@ -12,7 +12,7 @@ if [[ "$PWD$OUT$CROSS_COMPILE" =~ [[:space:]] ]]; then
 fi
 [[ ! -e "$OUT" ]] || { echo 'Select a new OUT directory' >&2; exit 2; }
 mkdir -p "$OUT"
-src="$PWD/board-support/ti-u-boot-2026.01+git"
+src="$PWD/board-support/ti-u-boot-2025.01+git"
 bash scripts/prepare-dev-inputs.sh "$OUT/fixtures"
 bash scripts/build-atf.sh
 bash scripts/build-uboot.sh "$src" "$OUT/uboot" AM6734

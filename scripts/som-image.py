@@ -19,7 +19,7 @@ import tomllib
 import uuid
 
 SDK = Path(__file__).resolve().parents[1]
-UBOOT = SDK / "board-support/ti-u-boot-2026.01+git"
+UBOOT = SDK / "board-support/ti-u-boot-2025.01+git"
 MIB = 1024 * 1024
 with open(SDK / "layout/layout.toml", "rb") as _f:
     _LAYOUT = tomllib.load(_f)
