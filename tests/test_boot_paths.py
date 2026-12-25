@@ -21,7 +21,7 @@ def run_c(code):
 class BootPaths(unittest.TestCase):
     def evm(self, name):
         """One function of the board file, up to its closing brace."""
-        text = (BOARD / "ti-u-boot-2026.01+git/board/ti/j722s/evm.c").read_text()
+        text = (BOARD / "ti-u-boot-2025.01+git/board/ti/j722s/evm.c").read_text()
         begin = text.index("static void " + name + "(")
         return text[begin:text.index("\n}\n", begin) + 3]
 
@@ -92,12 +92,12 @@ int main(void) {
 }
 """)
         # The boot code reads the same property and the same two addresses.
-        hooks = (BOARD / "ti-u-boot-2026.01+git/board/ti/j722s/startup.c").read_text()
+        hooks = (BOARD / "ti-u-boot-2025.01+git/board/ti/j722s/startup.c").read_text()
         for word in ("u-boot,spl-boot-device", "mmc@fa10000", "mmc@fa00000"):
             self.assertIn(word, hooks)
 
     def test_optional_panel_initial_read(self):
-        path = BOARD / "ti-linux-kernel-6.18.38+git-ti-rt/drivers/input/touchscreen/edt-ft5x06.c"
+        path = BOARD / "ti-linux-kernel-6.12.57+git-ti/drivers/input/touchscreen/edt-ft5x06.c"
         text = path.read_text()
         begin = text.index("static int edt_ft5x06_read_id(")
         end = text.index("static int edt_ft5x06_ts_identify", begin)
@@ -132,7 +132,7 @@ int main(void) {
 """)
 
     def test_uart_statistics_resume_before_lock(self):
-        path = BOARD / "ti-linux-kernel-6.18.38+git-ti-rt/drivers/tty/serial/serial_core.c"
+        path = BOARD / "ti-linux-kernel-6.12.57+git-ti/drivers/tty/serial/serial_core.c"
         text = path.read_text()
         begin = text.index("	if (capable(CAP_SYS_ADMIN)) {\n", text.index("static void uart_line_info("))
         end = text.index('		seq_printf(m, " tx:%u rx:%u"', begin)
@@ -170,7 +170,8 @@ static unsigned get_mctrl(struct uart_port *p) {
     if (p->dev) { pm_runtime_get_sync(p->dev); p->dev->refs--; }
     return 5;
 }
-#define scoped_guard(kind, port) for (locked = 1; locked; locked = 0)
+#define uart_port_lock_irq(port) do { assert(!locked); locked = 1; } while (0)
+#define uart_port_unlock_irq(port) do { assert(locked); locked = 0; } while (0)
 static unsigned check(struct uart_state *state, struct uart_port *uport) {
     unsigned status = 0;
     int pm_state;

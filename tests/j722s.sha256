@@ -1,0 +1,17 @@
+e6bb1707e9d34a4dfdc0b76a113055861e22c342d55c63c6a06d35c9058d275c  board-support/ti-linux-kernel-6.12.57+git-ti/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
+10de897d6169edcf51d29b264f68d10d16e4794fbb305dbc07d4aef9634590e2  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/input/touchscreen/edt-ft5x06.c
+2b73804367841e65cb2f0d6cd38e95f4944ea510f1945ca118d33bd6f5bbec50  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/irqchip/irq-gic-v3-its.c
+ae227f87b4bd9d674bddd93947d4b3c1050b793986b43d224df6fab90b7b5c62  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/mfd/tps6594-core.c
+06bdfc9e26891f0b8c1eaf8d050edb57b14b0433073694a0bf9c9bc9f5669be9  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/mmc/core/core.c
+07eab5fc356b177b07483820d0d797dc04a9f92a18e581ab08d6ec585526fd25  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/mmc/host/sdhci_am654.c
+043e16a88d21549b27de666631f324c0b739853a358fb8a44fcd6c7bfe922b11  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/pci/controller/cadence/pcie-cadence-host.c
+2a0a900c8cfb7adc12c5b051748a3afce1b817540536bc0dcb8bedcb9c745752  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/rtc/class.c
+3bda60f52a66e47673084123b0613d23d869b6e506eb43fd6b19c195aa23cde8  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/rtc/rtc-pcf8563.c
+04b8a383bfba0cd3b678b99b8cf31e87dcfd68ba7f05874ddf25a5a056cd24b3  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/tty/serial/serial_core.c
+cdf47067f54785ce2b14842618356dc02e7f655aa0978a37ef6498890eb098ed  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/usb/serial/option.c
+b2c8b7e28aff11a7f01953df28d81c8d722651eb745960b18230dd063a741aa5  board-support/ti-u-boot-2025.01+git/boot/image-fit-sig.c
+3d8df89cbcf01ec71634d6dceeab6be989113cbadb85e01f129ffde23ba0a462  board-support/ti-u-boot-2025.01+git/disk/part_efi.c
+8b44d8c1104442668c112f9f954848b2371c748cd2e81c41a281dacafebd2d8a  board-support/ti-u-boot-2025.01+git/include/image.h
+95080788505c90fa2846f314b4f4b73dc29c4bca5e02bba85efc1c6d3bc4ac4b  board-support/ti-u-boot-2025.01+git/include/part.h
+d7c002294b207d87d47070f73051cca47c136e95d5f700583a6a170a1e07d2fe  layout/gen.py
+d8b62dac8887c87a7358dd091e56196a93b2c26be3b9bb038db8edc3641a3479  scripts/prepare-dev-inputs.sh

@@ -32,17 +32,20 @@ jobs:
             scripts
             tests
             LICENSES
-            board-support/ti-u-boot-2026.01+git/board/ti/j722s
-            board-support/ti-u-boot-2026.01+git/boot
-            board-support/ti-u-boot-2026.01+git/disk
-            board-support/ti-u-boot-2026.01+git/include
-            board-support/ti-linux-kernel-6.18.38+git-ti-rt/Documentation/devicetree/bindings/input/touchscreen
-            board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/input/touchscreen
-            board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/irqchip
-            board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/mmc/core
-            board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/rtc
-            board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/tty/serial
-            board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/usb/serial
+            board-support/ti-u-boot-2025.01+git/board/ti/j722s
+            board-support/ti-u-boot-2025.01+git/boot
+            board-support/ti-u-boot-2025.01+git/disk
+            board-support/ti-u-boot-2025.01+git/include
+            board-support/ti-linux-kernel-6.12.57+git-ti/Documentation/devicetree/bindings/input/touchscreen
+            board-support/ti-linux-kernel-6.12.57+git-ti/drivers/input/touchscreen
+            board-support/ti-linux-kernel-6.12.57+git-ti/drivers/irqchip
+            board-support/ti-linux-kernel-6.12.57+git-ti/drivers/mmc/core
+            board-support/ti-linux-kernel-6.12.57+git-ti/drivers/mmc/host
+            board-support/ti-linux-kernel-6.12.57+git-ti/drivers/mfd
+            board-support/ti-linux-kernel-6.12.57+git-ti/drivers/pci/controller/cadence
+            board-support/ti-linux-kernel-6.12.57+git-ti/drivers/rtc
+            board-support/ti-linux-kernel-6.12.57+git-ti/drivers/tty/serial
+            board-support/ti-linux-kernel-6.12.57+git-ti/drivers/usb/serial
       - name: Install test dependencies
         run: |
           sudo apt-get update -q

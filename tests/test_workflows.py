@@ -61,9 +61,10 @@ class Workflows(unittest.TestCase):
         job = ci['jobs']['commit-message']['steps']
         selected = job[0]['with']['sparse-checkout'].splitlines()
         self.assertTrue(set(['rootfs', 'scripts', 'tests', '.github', '.githooks']) <= set(selected))
-        self.assertIn('board-support/ti-u-boot-2026.01+git/board/ti/j722s', selected)
+        self.assertIn('board-support/ti-u-boot-2025.01+git/board/ti/j722s', selected)
         # The shared file check reads every listed file from this partial checkout.
-        for line in (ROOT / 'tests/family-shared.sha256').read_text().splitlines():
+        pins = ['tests/family-shared.sha256', 'tests/j722s.sha256']
+        for line in (line for path in pins for line in (ROOT / path).read_text().splitlines()):
             name = line.split('  ', 1)[1]
             self.assertTrue('/' not in name or any(name.startswith(x + '/') for x in selected), name)
         for package in ('gcc', 'libfdt-dev', 'zlib1g-dev', 'device-tree-compiler'):

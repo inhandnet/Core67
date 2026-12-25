@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-BOARD = ROOT / "board-support/ti-u-boot-2026.01+git/board/ti/j722s"
+BOARD = ROOT / "board-support/ti-u-boot-2025.01+git/board/ti/j722s"
 DT = b"""/dts-v1/;
 / {
     aliases { ethernet0 = &first; ethernet1 = &second; };

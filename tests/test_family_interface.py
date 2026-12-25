@@ -52,7 +52,10 @@ class FamilyInterface(unittest.TestCase):
         """These files equal those of Core62L. Change both repositories, then this list."""
         lines = (ROOT / "tests/family-shared.sha256").read_text().splitlines()
         self.assertGreater(len(lines), 60)
-        for line in lines:
+        # Product-specific sources and their callers have a distinct SDK baseline.
+        kit = (ROOT / "tests/j722s.sha256").read_text().splitlines()
+        self.assertGreaterEqual(len(kit), 17)
+        for line in lines + kit:
             digest, name = line.split("  ", 1)
             data = (ROOT / name).read_bytes()
             self.assertEqual(hashlib.sha256(data).hexdigest(), digest, name)

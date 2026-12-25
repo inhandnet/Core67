@@ -7,18 +7,6 @@ e9905a72099f0d17a4e418eca6b1d0fa068dfe4b4bdb3a94fc742d88adcb9657  .gitignore
 c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  LICENSE
 ab20ffbe7bba7e94be246b3417d33a914b3f07c16c47ef5a7f7602349a666a61  LICENSES/LICENSE.ti
 981a6b7ed7b8d1e85e8c1f85a401538dc06593682cf79cecbc2c11c141b85438  SECURITY.md
-a7c1f5564841e8fd8152c9a77e516a2f684dea7038aa76820be78d4a0588c312  board-support/ti-linux-kernel-6.18.38+git-ti-rt/Documentation/devicetree/bindings/input/touchscreen/edt-ft5x06.yaml
-01d6ac3dad2a34787bd855182319f690f4b601bc596a3ee8117db643dae07b5f  board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/input/touchscreen/edt-ft5x06.c
-6b44600f609277e419731fdeffe1ec9e0b1e8b8e593e42387f95ff7b58152b73  board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/irqchip/irq-gic-v3-its.c
-4196e170f3ccd80e1d953b12396ec10768f7b7491659404a68966c1a95dbec5c  board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/mmc/core/core.c
-925b98508fa153aedc899339680023b85d6eaac0ed94d318320b240568220a7f  board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/rtc/class.c
-9707c181ab554fb090efe9aaee62542647ce1dc658610ccfe3196f2314fecc78  board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/rtc/rtc-pcf8563.c
-e85e73abf9bfd752bff07f89d64d3a19a9704149bf3272b7ea984ae658addc6f  board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/tty/serial/serial_core.c
-9fe0e23d66df42fb384200e46f6cc75de477798ec102ffef8a96372e5884db70  board-support/ti-linux-kernel-6.18.38+git-ti-rt/drivers/usb/serial/option.c
-5ed0a29613f41525b6c29252d293932593cddfdbc55baf96a9ef0a09f2b638c9  board-support/ti-u-boot-2026.01+git/boot/image-fit-sig.c
-c74f84ec66d42b7a2f01fe8282dce569dc69f266a57cf6e7b076ffd95311dcca  board-support/ti-u-boot-2026.01+git/disk/part_efi.c
-ee148e5962e689a614165da80f14644df21f4881e958cccb6532c703553db9ac  board-support/ti-u-boot-2026.01+git/include/image.h
-f82b6d6094c1c83ecdcb70db03112e16e909cba85e7fc0895daaa90841efcdaf  board-support/ti-u-boot-2026.01+git/include/part.h
 1d92fe7e7e1fafb8a1415a966bcf3b87b81aee602f9efb386133169b3287aa23  configs/runtime.config
 ed59db8ccfbda2f8e68e69b2ae0ab39b8545a2b386540c995a247c466f22c4f3  filesystem/debian/base.sha256
 e935756c4bf61e09fd4eb7ef3112008b1b43f553c52ea98b1deb140c7af953ab  filesystem/debian/build.sh
@@ -62,7 +50,6 @@ ddc0efd3e1331b6d10a1d4d5c8c0a9aa0a4aa4b33b080452c474d976ec944845  filesystem/ove
 6af2796cfedaf65983c745a5d889160a1141e6548ee43e90d08015cc5362dcf2  filesystem/overlay/usr/sbin/efuse
 ef2324e56984e8fa73d8bb92970325542752ee1e131fd3d5587e8243a383999f  filesystem/overlay/usr/sbin/somctl
 0914aacc8bc869eff3412a77442242ed73056317db51d70718badcb663080d7b  layout/bootctl-default.env
-fc42c67363944c7828515fda79e3e4408f9c9210c6353936878c0ad097ec7760  layout/gen.py
 06c951e407a6d0599e46bc909935153995464dc3d06fe44ce2d949d5316c0b4a  rootfs/enroll/etc/pam.d/common-auth
 d9da0873dc95fa7faa0d5c0933557a801f6c3da7ab60165c5578b1d05270bec7  rootfs/enroll/etc/pam.d/common-password
 b25ac0b31eaf1fc335708eec93d9f7166c606527bfcccc1b3a5e71f96f7de4f3  rootfs/enroll/etc/security/faillock.conf
@@ -79,7 +66,6 @@ dddd4a5ddd57ffc1327996669ccaa129401a05a12bf1c15bea6f60b1cd39e878  rootfs/enroll/
 bc323a41e72e50575df7c4d540615eaa2ce57fb2de18b7c5ebf3266e60760463  rootfs/sysconfig.txt
 ac3741533d2b34eca31a1e4213bea6f140341affdc68d8d268f74eacca264023  scripts/ci-build-release.sh
 91392670eb56c70ab7c2edcac8e11ec074fc3bd167942ec983e1f1548ab01e77  scripts/ci-prepare-host.sh
-9f917bf074559fc7175f159945906d49bb18e40135a482778d1bc908d5bb69ef  scripts/prepare-dev-inputs.sh
 3597957976d9ef9eec5b9526189a091170cb68e4bac987d1a0cc83e702c072fb  scripts/public_text.py
 0e56924c9f28a3864fc0a2627e3341948871c6bfb86dbd40d910ba52d287b90c  scripts/setup-rauc.sh
 d77d813534da4d06fcee1e541159a8d45000783c8e854c84ffc028c068b58cd5  tests/test_commit_policy.py

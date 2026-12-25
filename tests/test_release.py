@@ -34,7 +34,7 @@ class Release(unittest.TestCase):
     def test_metadata(self):
         self.assertEqual((self.data["board"], self.data["version"]), ("core67", V))
         self.assertEqual(self.data["source"], {"repository": "inhandnet/Core67", "commit": HEAD, "tag": V})
-        self.assertRegex(self.data["os"]["kernel"], r"^6\.18\.\d+$")
+        self.assertRegex(self.data["os"]["kernel"], r"^6\.12\.57$")
         self.assertIs(self.data["validation"]["hardwareBootTest"], False)
         sums = (self.d / "SHA256SUMS").read_text()
         self.assertIn(f"{self.image}  {self.data['image']['name']}\n", sums)
