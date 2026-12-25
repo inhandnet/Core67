@@ -724,6 +724,13 @@ static int sdhci_am654_cqe_add_host(struct sdhci_host *host)
 
 	host->mmc->caps2 |= MMC_CAP2_CQE;
 
+	/*
+	 * Erratum i2312: at HS200 speed the data timeout cannot exceed about
+	 * 700 ms, which a busy eMMC may need. With the command queue the block
+	 * layer watches the requests, so leave this interrupt off.
+	 */
+	host->cqe_ier &= ~SDHCI_INT_DATA_TIMEOUT;
+
 	return cqhci_init(cq_host, host->mmc, 1);
 }
 
