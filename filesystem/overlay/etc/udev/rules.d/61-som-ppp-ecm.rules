@@ -1,0 +1,6 @@
+# 60-som-cellular disables the ECM functions on these PPP modems.
+# Keep 80-drivers from requesting a module for a disabled interface.
+# Authorized interfaces and the modem's serial ports retain their aliases.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_interface", \
+  ATTR{authorized}=="0", ATTR{bInterfaceClass}=="02|0a", \
+  ATTRS{idVendor}=="2c7c", ATTRS{idProduct}=="6002|0904", ENV{MODALIAS}=""
