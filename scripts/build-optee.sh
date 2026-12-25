@@ -39,6 +39,7 @@ test -s "$obj/core/tee-pager_v2.bin"
 [[ -f $obj/core/tee-pageable_v2.bin && ! -s $obj/core/tee-pageable_v2.bin ]]
 for config in PLATFORM=k3 PLATFORM_FLAVOR=am62x CFG_ARM64_core=y \
               CFG_USER_TA_TARGETS=ta_arm64 CFG_WITH_ARM_TRUSTED_FW=y CFG_WITH_PAGER=n CFG_TEE_CORE_LOG_LEVEL=1 \
+              CFG_EIP76D_TRNG=y CFG_HWRNG_PTA=y CFG_WITH_SOFTWARE_PRNG=n \
               CFG_SOM_DDR_SIZE=0x40000000 CFG_TZDRAM_START=0x9e800000 CFG_TZDRAM_SIZE=0x01400000; do
     grep -Eq "^$config[[:space:]]*$" "$obj/conf.mk"
 done

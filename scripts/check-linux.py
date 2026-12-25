@@ -80,6 +80,7 @@ def check(tree, installer=False):
     uart = bus + "/serial@2800000"
     alias("serial2", uart)
     expect("/chosen", "stdout-path", uart)
+    require("kaslr-seed" in read("-p", tree, "/chosen").split(), False, "static KASLR seed")
     hosts = [("fa10000", 8), ("fa00000", 4)]
     if not installer:
         hosts.append(("fa20000", 4))

@@ -16,9 +16,9 @@ def config(directory):
 cfg = config(out)
 def opt(name):
     return cfg.get('CONFIG_'+name, 'n')
-for key in ('ARM64 NO_NET OF_UPSTREAM SUPPORT_EMMC_BOOT SPL_SERIAL SPL_MMC SPL_FS_FAT SPL_BOARD_INIT MMC_SDHCI_AM654 BOARD_LATE_INIT OF_BOARD_SETUP OF_SYSTEM_SETUP').split():
+for key in ('ARM64 TEE OPTEE OPTEE_SERVICE_DISCOVERY DM_RNG RNG_OPTEE NO_NET OF_UPSTREAM SUPPORT_EMMC_BOOT SPL_SERIAL SPL_MMC SPL_FS_FAT SPL_BOARD_INIT MMC_SDHCI_AM654 BOARD_LATE_INIT OF_BOARD_SETUP OF_SYSTEM_SETUP').split():
     assert opt(key)=='y', key
-for key in ('NET NET_LWIP DM_ETH CMD_NET CMD_FUSE CMD_FUSE_WRITEBUFF K3_FUSE CMD_DFU DFU DFU_MMC SPL_DFU CMD_USB_MASS_STORAGE USB_GADGET NET_RANDOM_ETHADDR TI_AM65_CPSW_NUSS CADENCE_QSPI SPL_SPI_LOAD SPL_SPI_FLASH_SUPPORT MULTI_DTB_FIT SPL_MULTI_DTB_FIT').split():
+for key in ('SPL_DM_RNG MEASURED_BOOT ARMV8_SEC_FIRMWARE_SUPPORT NET NET_LWIP DM_ETH CMD_NET CMD_FUSE CMD_FUSE_WRITEBUFF K3_FUSE CMD_DFU DFU DFU_MMC SPL_DFU CMD_USB_MASS_STORAGE USB_GADGET NET_RANDOM_ETHADDR TI_AM65_CPSW_NUSS CADENCE_QSPI SPL_SPI_LOAD SPL_SPI_FLASH_SUPPORT MULTI_DTB_FIT SPL_MULTI_DTB_FIT').split():
     assert opt(key)=='n', key
 assert opt('DEFAULT_DEVICE_TREE')=='"ti/k3-j722s-evm"'
 assert opt('SPL_FS_LOAD_PAYLOAD_NAME')=='"u-boot.img"'
@@ -92,6 +92,10 @@ for base,name,dt in [(out,'u-boot','dts/dt.dtb'), (out,'spl/u-boot-spl','spl/dts
         assert b'PMIC watchdog: on hold' in payload
     elif not spl:
         assert 'binman' in children('/')
+        assert get('/firmware/optee','compatible')=='linaro,optee-tz'
+        assert get('/firmware/optee','method')=='smc'
+        assert get('/firmware/optee','status',['-d','okay'])=='okay'
+        assert 'kaslr-seed' not in props('/chosen'), 'KASLR needs a fresh seed at boot'
         assert file.read_bytes()==(out/'dts/upstream/src/arm64/ti/k3-j722s-evm.dtb').read_bytes()
         assert sorted(n for n in children('/cpus') if n.startswith('cpu@'))==['cpu@'+str(i) for i in range(cores)]
         for node in (bus+'/ethernet@8000000',bus+'/bus@fc00000/spi@fc40000',bus+'/usb@f900000',bus+'/usb@f920000'):
