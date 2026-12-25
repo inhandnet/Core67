@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 BASE, SIZE = 0x80000000, 0x40000000
 TEE, TEE_SIZE = 0x9e800000, 0x1400000
 SDK = Path(__file__).resolve().parents[1] / "board-support"
-DDR = SDK / "ti-u-boot-2026.01+git/arch/arm/dts/k3-j722s-ddr-core67-lp4-1gb-3733.dtsi"
+DDR = SDK / "ti-u-boot-2025.01+git/arch/arm/dts/k3-j722s-ddr-core67-lp4-1gb-3733.dtsi"
 FW = SDK / "prebuilt-images/j722s-evm"
 
 
@@ -105,10 +105,19 @@ def check(out):
     def value(key):
         return int(cfg["CONFIG_" + key], 0)
 
-    start, size = value("K3_ATF_LOAD_ADDR"), value("K3_ATF_RESERVED_SIZE")
+    # This K3 release reads the carveout sizes from the control tree.
+    def carveout(name, address, size):
+        node = f"/reserved-memory/{name}@{address:x}"
+        for tree in (dtb, uboot / "dts/dt.dtb"):
+            need(get(tree, node, "reg", "x") == f"0 {address:x} 0 {size:x}", node)
+            need(get(tree, node, "no-map", "x") == "", node + " no-map")
+
+    start, size = value("K3_ATF_LOAD_ADDR"), 0x80000
+    carveout("tfa", BASE, size)
+    carveout("optee", TEE, TEE_SIZE + 0x400000)
     need(start == BASE and start + size == value("SPL_TEXT_BASE") and
          0 < (boot / "bl31.bin").stat().st_size <= size, "TF-A carveout")
-    need(value("K3_OPTEE_LOAD_ADDR") == TEE and value("K3_OPTEE_RESERVED_SIZE") >= TEE_SIZE + 0x400000,
+    need(value("K3_OPTEE_LOAD_ADDR") == TEE,
          "OP-TEE carveout")
     conf = (tee / "conf.mk").read_text().replace(" ", "").splitlines()
     need({f"CFG_TZDRAM_START={TEE:#010x}", f"CFG_TZDRAM_SIZE={TEE_SIZE:#010x}",
@@ -132,7 +141,13 @@ def check(out):
     image = linux / "arch/arm64/boot/Image"
     with image.open("rb") as f:
         offset, size, flags = struct.unpack_from("<QQQ", f.read(64), 8)
-    load, tree = address("loadaddr"), address("fdtaddr")
+    if cfg.get("CONFIG_SOM_AB") == "y":
+        load, tree = address("kernel_addr_r"), address("fdt_addr_r")
+        need(load == 0x82400000 and tree == 0x84f00000 and
+             load + max(size, image.stat().st_size) <= address("ramdisk_addr_r") == 0x84000000,
+             "FIT load addresses")
+    else:
+        load, tree = address("loadaddr"), address("fdtaddr")
     need(flags & 8 and (load - offset) % (2 << 20) == 0 and size > 0, "Linux Image header")
     ranges = sorted([(load, load + max(size, image.stat().st_size), "Linux"),
                      (tree, tree + dtb.stat().st_size + (1 << 20), "FDT"), *reserved])

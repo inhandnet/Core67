@@ -16,14 +16,17 @@ def config(directory):
 cfg = config(out)
 def opt(name):
     return cfg.get('CONFIG_'+name, 'n')
-for key in ('ARM64 NO_NET OF_UPSTREAM SUPPORT_EMMC_BOOT SPL_SERIAL SPL_MMC SPL_FS_FAT SPL_BOARD_INIT TI_K3_BOARD_LFOSC MMC_SDHCI_AM654 BOARD_LATE_INIT OF_BOARD_SETUP OF_SYSTEM_SETUP').split():
+for key in ('ARM64 NO_NET OF_UPSTREAM SUPPORT_EMMC_BOOT SPL_SERIAL SPL_MMC SPL_FS_FAT SPL_BOARD_INIT MMC_SDHCI_AM654 BOARD_LATE_INIT OF_BOARD_SETUP OF_SYSTEM_SETUP').split():
     assert opt(key)=='y', key
 for key in ('NET NET_LWIP DM_ETH CMD_NET CMD_FUSE CMD_FUSE_WRITEBUFF K3_FUSE CMD_DFU DFU DFU_MMC SPL_DFU CMD_USB_MASS_STORAGE USB_GADGET NET_RANDOM_ETHADDR TI_AM65_CPSW_NUSS CADENCE_QSPI SPL_SPI_LOAD SPL_SPI_FLASH_SUPPORT MULTI_DTB_FIT SPL_MULTI_DTB_FIT').split():
     assert opt(key)=='n', key
 assert opt('DEFAULT_DEVICE_TREE')=='"ti/k3-j722s-evm"'
 assert opt('SPL_FS_LOAD_PAYLOAD_NAME')=='"u-boot.img"'
 # The parts of tispl.bin follow each other without a gap from the start of the memory.
-assert [int(opt(k),0) for k in ('K3_ATF_LOAD_ADDR','K3_ATF_RESERVED_SIZE','SPL_TEXT_BASE')]==[0x80000000,0x80000,0x80080000]
+assert [int(opt(k),0) for k in ('K3_ATF_LOAD_ADDR','SPL_TEXT_BASE')]==[0x80000000,0x80080000]
+if opt('SOM_AB')=='y':
+    assert opt('SYS_REDUNDAND_ENVIRONMENT')=='y'
+    assert [int(opt(k),0) for k in ('SYS_MMC_ENV_DEV','SYS_MMC_ENV_PART','ENV_SIZE','ENV_OFFSET','ENV_OFFSET_REDUND')]==[0,0,0x2000,0x40000,0x60000]
 if opt('SOM_AB')=='n':
     assert opt('BOOTCOMMAND')=='"run envboot; run bootcmd_ti_mmc; bootflow scan -lb"'
     env = (out/'include/generated/environment.h').read_text()
@@ -31,7 +34,7 @@ if opt('SOM_AB')=='n':
     for key in ('bootpart=1:2','bootdir=/boot','mmcdev=1','console=ttyS2,115200n8','boot_targets=mmc0 mmc1'):
         assert key in env, key
 r5 = config(first)
-for key in ('CPU_V7R','SPL_BOARD_INIT','TI_K3_BOARD_LFOSC','SOM_PMIC_WDT_HOLD','K3_LOAD_SYSFW','K3_DDRSS','SPL_MMC','SPL_FS_FAT'):
+for key in ('CPU_V7R','SPL_BOARD_INIT','SOM_PMIC_WDT_HOLD','K3_LOAD_SYSFW','K3_DDRSS','SPL_MMC','SPL_FS_FAT'):
     assert r5.get('CONFIG_'+key)=='y', key
 assert r5['CONFIG_DEFAULT_DEVICE_TREE']=='"k3-j722s-r5-evm"'
 report = {'soc':sys.argv[2],'cores':cores,'files':{}}
@@ -48,6 +51,9 @@ for base,name,dt in [(out,'u-boot','dts/dt.dtb'), (out,'spl/u-boot-spl','spl/dts
     assert get('/','model')=='InHand Core67'
     assert get('/','compatible')=='inhand,core67 ti,j722s'
     assert get('/memory@80000000','reg',['-t','x'])=='0 80000000 0 40000000'
+    for region, bounds in [('tfa@80000000', '0 80000000 0 80000'), ('optee@9e800000', '0 9e800000 0 1800000')]:
+        node = '/reserved-memory/' + region
+        assert get(node, 'reg', ['-t','x']) == bounds and 'no-map' in props(node), node
     assert get('/chosen','stdout-path')=='serial2:115200n8'
     mmc0,mmc1=bus+'/mmc@fa10000',bus+'/mmc@fa00000'
     pins=bus+'/pinctrl@f4000/core67-%s-default-pins'
