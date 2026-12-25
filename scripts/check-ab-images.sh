@@ -89,7 +89,7 @@ for pair in "control $fit_label fit" 'spl-control custMpk boot'; do
         python3 -c 'import sys; print(bytes(int(x,16) for x in sys.stdin.read().split()).hex())' > "$w/mod"
     openssl x509 -in "$KEYS/$domain/$label.crt" -noout -modulus | cut -d= -f2 | tr A-F a-f | cmp - "$w/mod"
 done
-"$tools/fit_check_sign" -f "$p/loader/u-boot.img" -k "$p/spl-control.dtb" > "$w/verify" 2>&1
+"$tools/fit_check_sign" -s -f "$p/loader/u-boot.img" -k "$p/spl-control.dtb" > "$w/verify" 2>&1
 for img in "$p/fitImage" "$w/flasher.itb"; do
     conf=$(fdtget "$img" /configurations default)
     board=evm

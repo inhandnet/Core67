@@ -114,7 +114,7 @@ def main():
             trusted.write_bytes(part(data, table(second / "tispl.bin"), "u-boot-spl-pubkey-dtb"))
             if subprocess.check_output(["fdtget", trusted, "/signature/key-custMpk", "required"]).strip() != b"conf":
                 sys.exit("missing SPL required key")
-            subprocess.run([a53 / "tools/fit_check_sign", "-f", second / "u-boot.img", "-k", trusted], check=True)
+            subprocess.run([a53 / "tools/fit_check_sign", "-s", "-f", second / "u-boot.img", "-k", trusted], check=True)
         for image in (first / "tiboot3.bin", second / "tispl.bin", second / "u-boot.img"):
             with (dest / image.name).open("xb") as output:
                 output.write(image.read_bytes())

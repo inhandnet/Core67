@@ -25,16 +25,45 @@
 
 void usage(char *cmdname)
 {
-	fprintf(stderr, "Usage: %s -f fit file -k key file -c config name\n"
+	fprintf(stderr, "Usage: %s -f fit file -k key file [-c config name] [-s]\n"
 			 "          -f ==> set fit file which should be checked'\n"
 			 "          -k ==> set key .dtb file which contains the key'\n"
+			 "          -s ==> verify the signed SPL firmware FIT and all payloads\n"
 			 "          -c ==> set the configuration name'\n",
 		cmdname);
 	exit(EXIT_FAILURE);
 }
 
+/*
+ * K3 SPL authenticates the signed configuration and hashes each payload
+ * before processing its TI certificate. The OS loader instead expects an
+ * unwrapped FDT at byte zero and does not check a firmware payload.
+ */
+static int verify_spl_fit(const void *fit, const void *key)
+{
+	int conf = fit_conf_get_node(fit, NULL);
+	int node = fdt_path_offset(key, "/signature/key-custMpk");
+	const char *required;
+	int len;
+
+	if (node < 0 || conf < 0)
+		return -1;
+	required = fdt_getprop(key, node, "required", &len);
+	if (!required || len != sizeof("conf") ||
+	    memcmp(required, "conf", sizeof("conf")))
+		return -1;
+	if (fdt_subnode_offset(fit, conf, "signature") < 0 ||
+	    fdt_path_offset(fit, "/images/uboot/hash") < 0 ||
+	    fdt_path_offset(fit, "/images/fdt-0/hash") < 0 ||
+	    fit_config_verify(fit, conf))
+		return -1;
+
+	return fit_all_image_verify(fit) ? 0 : -1;
+}
+
 int main(int argc, char **argv)
 {
+	bool spl = false;
 	int ffd = -1;
 	int kfd = -1;
 	struct stat fsbuf;
@@ -50,8 +79,11 @@ int main(int argc, char **argv)
 
 	strncpy(cmdname, *argv, sizeof(cmdname) - 1);
 	cmdname[sizeof(cmdname) - 1] = '\0';
-	while ((c = getopt(argc, argv, "f:k:c:")) != -1)
+	while ((c = getopt(argc, argv, "f:k:c:s")) != -1)
 		switch (c) {
+		case 's':
+			spl = true;
+			break;
 		case 'f':
 			fdtfile = optarg;
 			break;
@@ -66,6 +98,8 @@ int main(int argc, char **argv)
 			break;
 	}
 
+	if (spl && config_name)
+		usage(cmdname);
 	if (!fdtfile) {
 		fprintf(stderr, "%s: Missing fdt file\n", *argv);
 		usage(*argv);
@@ -83,7 +117,8 @@ int main(int argc, char **argv)
 		return EXIT_FAILURE;
 
 	image_set_host_blob(key_blob);
-	ret = fit_check_sign(fit_blob, key_blob, config_name);
+	ret = spl ? verify_spl_fit(fit_blob, key_blob) :
+		fit_check_sign(fit_blob, key_blob, config_name);
 	if (!ret) {
 		ret = EXIT_SUCCESS;
 		fprintf(stderr, "Signature check OK\n");
