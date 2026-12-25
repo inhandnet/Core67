@@ -35,6 +35,26 @@
 		bootph-all;
 	};
 
+	/* The 2025 K3 MMU code reads these sizes from the control DT. */
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+		bootph-all;
+
+		tfa@80000000 {
+			reg = <0 0x80000000 0 0x80000>;
+			no-map;
+			bootph-all;
+		};
+
+		optee@9e800000 {
+			reg = <0 0x9e800000 0 0x1800000>;
+			no-map;
+			bootph-all;
+		};
+	};
+
 	vsys_io_3v3: regulator-vsys-io-3v3 {
 		compatible = "regulator-fixed";
 		regulator-name = "vsys_io_3v3";
