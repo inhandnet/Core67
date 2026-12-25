@@ -5,8 +5,8 @@ GitHub Actions builds every release from source. Only the release owner can crea
 ## Steps
 
 1. Merge the changes into `master` through a pull request and wait for all checks to pass.
-2. Optional: run **Actions → Release image → Run workflow** with the new version. This builds and checks a candidate without creating a release.
-3. Test the candidate on the board and review its results. Once publication is approved, set `VERSION` to the approved release version and `COMMIT` to the reviewed full commit ID. Stop if the tag exists locally or remotely. Pushing an annotated version tag triggers publication.
+2. Run **Actions → Release image → Run workflow** on `master` with the new version. This builds and checks a candidate without creating a release. Download it from the workflow run within seven days.
+3. Test the candidate on the board and review its results. Tag the commit of the candidate, not a later one. Once publication is approved, set `VERSION` to the approved release version and `COMMIT` to the reviewed full commit ID. Stop if the tag exists locally or remotely. Pushing an annotated version tag triggers publication.
 
    ```bash
    set -eu

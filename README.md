@@ -61,7 +61,7 @@ Board support package for the InHand Core67 system on module (SOM) and the Core6
 
 The Core67-EVK kit combines the Core67 SOM with the Core67-EVM carrier. This SDK targets the AM6734 (four Arm Cortex-A53 and three Cortex-R5F cores) with 1 GiB LPDDR4 and 8 GB eMMC. The AM6734 has real-time cores but no AI accelerator, GPU or video codec.
 
-Core67 V1.0.0 uses [TI Processor SDK Linux for J722S 11.02.02.05](VENDOR_BASELINE.md). Board validation of this build is pending. The console examples below describe the expected output. Check [Releases](https://github.com/inhandnet/Core67/releases) for checksums and test results for each published image.
+Core67 V1.0.0 is based on [TI Processor SDK Linux for J722S 11.02.02.05](VENDOR_BASELINE.md). [Releases](https://github.com/inhandnet/Core67/releases) lists the checksums and the board test results of each published image. An image without test results in its release notes has not run on a board yet.
 
 ### 1.1 Components
 

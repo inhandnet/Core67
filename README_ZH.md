@@ -61,7 +61,7 @@
 
 Core67-EVK 套件由 Core67 核心板和 Core67-EVM 开发底板组成。本 SDK 面向 AM6734（四个 Arm Cortex-A53 核和三个 Cortex-R5F 核）、1 GiB LPDDR4 和 8 GB eMMC。AM6734 有实时核，没有 AI 加速器、GPU 和视频编解码器。
 
-Core67 V1.0.0 基于 [TI J722S Linux SDK 11.02.02.05](VENDOR_BASELINE.md)。这版固件尚待板测，下文串口示例为预期输出。已发布镜像的校验值和测试结果见 [Releases](https://github.com/inhandnet/Core67/releases)。
+Core67 V1.0.0 基于 [TI J722S Linux SDK 11.02.02.05](VENDOR_BASELINE.md)。各版镜像的校验值和板测结果见 [Releases](https://github.com/inhandnet/Core67/releases)。发布说明里没有板测结果的镜像，还没有上板运行过。
 
 ### 1.1 组件
 
