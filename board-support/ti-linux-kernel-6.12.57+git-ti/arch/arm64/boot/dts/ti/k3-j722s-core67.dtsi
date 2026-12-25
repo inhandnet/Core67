@@ -234,6 +234,8 @@
 };
 
 &sdhci0 {
+	/* Erratum i2478. The controller supports HS200 at most. */
+	/delete-property/ mmc-hs400-1_8v;
 	/* eMMC */
 	non-removable;
 	disable-wp;
