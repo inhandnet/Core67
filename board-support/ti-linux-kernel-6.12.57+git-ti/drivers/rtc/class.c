@@ -410,9 +410,11 @@ int __devm_rtc_register_device(struct module *owner, struct rtc_device *rtc)
 	rtc_device_get_offset(rtc);
 
 	/* Check to see if there is an ALARM already set in hw */
-	err = __rtc_read_alarm(rtc, &alrm);
-	if (!err && !rtc_valid_tm(&alrm.time))
-		rtc_initialize_alarm(rtc, &alrm);
+	if (!test_bit(RTC_INVALID_AT_PROBE, &rtc->flags)) {
+		err = __rtc_read_alarm(rtc, &alrm);
+		if (!err && !rtc_valid_tm(&alrm.time))
+			rtc_initialize_alarm(rtc, &alrm);
+	}
 
 	rtc_dev_prepare(rtc);
 
@@ -432,8 +434,12 @@ int __devm_rtc_register_device(struct module *owner, struct rtc_device *rtc)
 		 dev_name(&rtc->dev));
 
 #ifdef CONFIG_RTC_HCTOSYS_DEVICE
-	if (!strcmp(dev_name(&rtc->dev), CONFIG_RTC_HCTOSYS_DEVICE))
-		rtc_hctosys(rtc);
+	if (!strcmp(dev_name(&rtc->dev), CONFIG_RTC_HCTOSYS_DEVICE)) {
+		if (test_bit(RTC_INVALID_AT_PROBE, &rtc->flags))
+			rtc_hctosys_ret = -ENODATA;
+		else
+			rtc_hctosys(rtc);
+	}
 #endif
 
 	return devm_add_action_or_reset(rtc->dev.parent,

@@ -581,6 +581,21 @@ static int pcf8563_probe(struct i2c_client *client)
 		set_bit(RTC_FEATURE_ALARM, pcf8563->rtc->features);
 	}
 
+	/*
+	 * The Core67-EVM JSM8563T has no backup supply. Only a confirmed
+	 * voltage-low flag invalidates both imports at registration. Keep
+	 * VL set until a real time is written, including on offline boots.
+	 */
+	if (client->addr == 0x51 && of_machine_is_compatible("inhand,core67-evm") &&
+	    of_alias_get_id(client->dev.of_node, "rtc") == 0) {
+		err = pcf8563_read_block_data(client, PCF8563_REG_SC, 1, &buf);
+		if (!err && (buf & PCF8563_SC_LV)) {
+			set_bit(RTC_INVALID_AT_PROBE, &pcf8563->rtc->flags);
+			dev_info(&client->dev,
+				 "RTC lost power, using firmware build time until synchronized\n");
+		}
+	}
+
 	err = devm_rtc_register_device(pcf8563->rtc);
 	if (err)
 		return err;

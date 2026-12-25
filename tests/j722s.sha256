@@ -5,8 +5,8 @@ ae227f87b4bd9d674bddd93947d4b3c1050b793986b43d224df6fab90b7b5c62  board-support/
 06bdfc9e26891f0b8c1eaf8d050edb57b14b0433073694a0bf9c9bc9f5669be9  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/mmc/core/core.c
 07eab5fc356b177b07483820d0d797dc04a9f92a18e581ab08d6ec585526fd25  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/mmc/host/sdhci_am654.c
 043e16a88d21549b27de666631f324c0b739853a358fb8a44fcd6c7bfe922b11  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/pci/controller/cadence/pcie-cadence-host.c
-2a0a900c8cfb7adc12c5b051748a3afce1b817540536bc0dcb8bedcb9c745752  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/rtc/class.c
-3bda60f52a66e47673084123b0613d23d869b6e506eb43fd6b19c195aa23cde8  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/rtc/rtc-pcf8563.c
+e13a8515c033ceff2cadc318e3f6dec72872fcd6dfc0b4af79f9122578fbe04f  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/rtc/class.c
+6d3f496a48e8a68ae92e236963a42a479a353d342f3ffd438cc79ff048aae923  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/rtc/rtc-pcf8563.c
 04b8a383bfba0cd3b678b99b8cf31e87dcfd68ba7f05874ddf25a5a056cd24b3  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/tty/serial/serial_core.c
 cdf47067f54785ce2b14842618356dc02e7f655aa0978a37ef6498890eb098ed  board-support/ti-linux-kernel-6.12.57+git-ti/drivers/usb/serial/option.c
 b2c8b7e28aff11a7f01953df28d81c8d722651eb745960b18230dd063a741aa5  board-support/ti-u-boot-2025.01+git/boot/image-fit-sig.c
