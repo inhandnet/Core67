@@ -34,6 +34,7 @@ GitHub Actions builds every release from source. Only the release owner can crea
 | `Core67-BURN-*.img.xz` | eMMC user area image |
 | `Core67-*.raucb` | Signed A/B update |
 | `Core67-*-packages.tsv` | Debian packages and source versions |
+| `Core67-*-notices.txt` | BSP source revision and component license notices |
 | `CHANGELOG.en.md`, `CHANGELOG.zh.md` | Changelogs generated from the commit messages |
 | `release.json` | Metadata used by the developer website |
 | `validation.json` | Board test result, added after testing |

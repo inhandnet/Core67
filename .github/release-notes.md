@@ -10,6 +10,7 @@
 | `Core67-BURN-*.img.xz` | eMMC user area image. Decompress before use. |
 | `Core67-@VERSION@.raucb` | Update for a system that already uses this A/B layout |
 | `Core67-@VERSION@-packages.tsv` | Debian packages and source versions |
+| `Core67-@VERSION@-notices.txt` | BSP source revision and component license notices |
 | `release.json`, `SHA256SUMS` | Release metadata and checksums |
 
 [Flashing](https://github.com/inhandnet/Core67/blob/@VERSION@/README.md#5-building-and-flashing-firmware) · [First login](https://github.com/inhandnet/Core67/blob/@VERSION@/README.md#7-first-boot-and-login) · [Debian source packages](https://snapshot.debian.org/)
