@@ -1,226 +1,154 @@
 // SPDX-License-Identifier: GPL-2.0-only OR MIT
 /*
- * Device Tree file for the J722S EVM
+ * InHand Core67 on the Core67-EVM carrier
  * Copyright (C) 2024 Texas Instruments Incorporated - https://www.ti.com/
- *
- * Schematics: https://www.ti.com/lit/zip/sprr495
+ * Copyright (C) 2026 Beijing InHand Networks Technology Co., Ltd.
  */
 
 /dts-v1/;
 
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
 #include <dt-bindings/net/ti-dp83867.h>
 #include <dt-bindings/phy/phy.h>
-#include "k3-j722s.dtsi"
+#include <dt-bindings/pwm/pwm.h>
+#include "k3-j722s-core67.dtsi"
 #include "k3-serdes.h"
-#include "k3-timesync-router.h"
 
 / {
-	compatible = "ti,j722s-evm", "ti,j722s";
-	model = "Texas Instruments J722S EVM";
+	compatible = "inhand,core67-evm", "inhand,core67", "ti,j722s";
+	model = "InHand Core67 on Core67-EVM";
 
 	aliases {
 		serial0 = &wkup_uart0;
+		serial1 = &mcu_uart0;
 		serial2 = &main_uart0;
-		serial3 = &main_uart5;
+		serial3 = &main_uart1;
+		serial4 = &main_uart2;
+		serial5 = &main_uart3;
+		serial6 = &main_uart4;
+		serial7 = &main_uart5;
+		serial8 = &main_uart6;
 		mmc0 = &sdhci0;
 		mmc1 = &sdhci1;
+		mmc2 = &sdhci2;
+		ethernet0 = &cpsw_port1;
+		ethernet1 = &cpsw_port2;
+		can0 = &main_mcan0;
+		can1 = &main_mcan1;
+		can2 = &mcu_mcan0;
+		can3 = &mcu_mcan1;
+		can4 = &can_core;
+		can5 = &can_carrier;
+		rtc0 = &rtc;
+		rtc1 = &wkup_rtc0;
 	};
 
 	chosen {
 		stdout-path = &main_uart0;
 	};
 
-	memory@80000000 {
-		/* 8G RAM */
-		reg = <0x00000000 0x80000000 0x00000000 0x80000000>,
-		      <0x00000008 0x80000000 0x00000001 0x80000000>;
-		device_type = "memory";
-		bootph-pre-ram;
-	};
-
-	reserved_memory: reserved-memory {
-		#address-cells = <2>;
-		#size-cells = <2>;
-		ranges;
-
-		/* global cma region */
-		linux,cma {
-			compatible = "shared-dma-pool";
-			reusable;
-			size = <0x00 0x38000000>;
-			linux,cma-default;
-		};
-
-		secure_tfa_ddr: tfa@9e780000 {
-			reg = <0x00 0x9e780000 0x00 0x80000>;
-			no-map;
-		};
-
-		secure_ddr: optee@9e800000 {
-			reg = <0x00 0x9e800000 0x00 0x01800000>;
-			no-map;
-		};
-
-		wkup_r5fss0_core0_dma_memory_region: r5f-dma-memory@a0000000 {
-			compatible = "shared-dma-pool";
-			reg = <0x00 0xa0000000 0x00 0x100000>;
-			no-map;
-		};
-
-		wkup_r5fss0_core0_memory_region: r5f-memory@a0100000 {
-			compatible = "shared-dma-pool";
-			reg = <0x00 0xa0100000 0x00 0xf00000>;
-			no-map;
-		};
-
-		mcu_r5fss0_core0_dma_memory_region: mcu-r5fss-dma-memory-region@a1000000 {
-			compatible = "shared-dma-pool";
-			reg = <0x00 0xa1000000 0x00 0x100000>;
-			no-map;
-		};
-
-		mcu_r5fss0_core0_memory_region: mcu-r5fss-memory-region@a1100000 {
-			compatible = "shared-dma-pool";
-			reg = <0x00 0xa1100000 0x00 0xf00000>;
-			no-map;
-		};
-
-		main_r5fss0_core0_dma_memory_region: main-r5fss-dma-memory-region@a2000000 {
-			compatible = "shared-dma-pool";
-			reg = <0x00 0xa2000000 0x00 0x100000>;
-			no-map;
-		};
-
-		main_r5fss0_core0_memory_region: main-r5fss-memory-region@a2100000 {
-			compatible = "shared-dma-pool";
-			reg = <0x00 0xa2100000 0x00 0xf00000>;
-			no-map;
-		};
-
-		c7x_0_dma_memory_region: c7x-dma-memory@a3000000 {
-			compatible = "shared-dma-pool";
-			reg = <0x00 0xa3000000 0x00 0x100000>;
-			no-map;
-		};
-
-		c7x_0_memory_region: c7x-memory@a3100000 {
-			compatible = "shared-dma-pool";
-			reg = <0x00 0xa3100000 0x00 0xf00000>;
-			no-map;
-		};
-
-		c7x_1_dma_memory_region: c7x-dma-memory@a4000000 {
-			compatible = "shared-dma-pool";
-			reg = <0x00 0xa4000000 0x00 0x100000>;
-			no-map;
-		};
-
-		c7x_1_memory_region: c7x-memory@a4100000 {
-			compatible = "shared-dma-pool";
-			reg = <0x00 0xa4100000 0x00 0xf00000>;
-			no-map;
-		};
-
-		rtos_ipc_memory_region: ipc-memories@a5000000 {
-			reg = <0x00 0xa5000000 0x00 0x1c00000>;
-			alignment = <0x1000>;
-			no-map;
-		};
-	};
-
-	vmain_pd: regulator-0 {
-		/* TPS65988 PD CONTROLLER OUTPUT */
+	vcc_3v3_sys: regulator-vcc-3v3-sys {
 		compatible = "regulator-fixed";
-		regulator-name = "vmain_pd";
-		regulator-min-microvolt = <5000000>;
-		regulator-max-microvolt = <5000000>;
-		regulator-always-on;
-		regulator-boot-on;
-		bootph-all;
-	};
-
-	vsys_5v0: regulator-vsys5v0 {
-		/* Output of LM5140 */
-		compatible = "regulator-fixed";
-		regulator-name = "vsys_5v0";
-		regulator-min-microvolt = <5000000>;
-		regulator-max-microvolt = <5000000>;
-		vin-supply = <&vmain_pd>;
-		regulator-always-on;
-		regulator-boot-on;
-	};
-
-	vdd_mmc1: regulator-mmc1 {
-		/* TPS22918DBVR */
-		compatible = "regulator-fixed";
-		regulator-name = "vdd_mmc1";
-		regulator-min-microvolt = <3300000>;
-		regulator-max-microvolt = <3300000>;
-		regulator-boot-on;
-		enable-active-high;
-		gpio = <&exp1 15 GPIO_ACTIVE_HIGH>;
-		bootph-all;
-	};
-
-	vdd_sd_dv: regulator-TLV71033 {
-		compatible = "regulator-gpio";
-		regulator-name = "tlv71033";
-		pinctrl-names = "default";
-		pinctrl-0 = <&vdd_sd_dv_pins_default>;
-		regulator-min-microvolt = <1800000>;
-		regulator-max-microvolt = <3300000>;
-		regulator-boot-on;
-		vin-supply = <&vsys_5v0>;
-		gpios = <&main_gpio0 70 GPIO_ACTIVE_HIGH>;
-		states = <1800000 0x0>,
-			 <3300000 0x1>;
-	};
-
-	vsys_io_3v3: regulator-vsys-io-3v3 {
-		compatible = "regulator-fixed";
-		regulator-name = "vsys_io_3v3";
+		regulator-name = "VCC_3V3_SYS";
 		regulator-min-microvolt = <3300000>;
 		regulator-max-microvolt = <3300000>;
 		regulator-always-on;
 		regulator-boot-on;
 	};
 
-	vsys_io_1v8: regulator-vsys-io-1v8 {
+	vcc_1v8: regulator-vcc-1v8 {
 		compatible = "regulator-fixed";
-		regulator-name = "vsys_io_1v8";
+		regulator-name = "VCC_1V8";
 		regulator-min-microvolt = <1800000>;
 		regulator-max-microvolt = <1800000>;
+		vin-supply = <&vcc_3v3_sys>;
 		regulator-always-on;
 		regulator-boot-on;
 	};
 
-	vsys_io_1v2: regulator-vsys-io-1v2 {
+	vdd_mmc1: regulator-vdd-mmc1 {
 		compatible = "regulator-fixed";
-		regulator-name = "vsys_io_1v2";
-		regulator-min-microvolt = <1200000>;
-		regulator-max-microvolt = <1200000>;
-		regulator-always-on;
+		regulator-name = "VDD_MMC1_SD";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&evm_sd_power_pins_default>;
+		gpio = <&main_gpio1 49 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
 		regulator-boot-on;
 	};
 
-	tlv320_mclk: clock-12288000 {
-		compatible = "fixed-clock";
-		clock-frequency = <12288000>;
-		#clock-cells = <0>;
+	wlan_pwrseq: wlan-pwrseq {
+		compatible = "mmc-pwrseq-simple";
+		pinctrl-names = "default";
+		pinctrl-0 = <&evm_wlan_en_pins_default>;
+		reset-gpios = <&main_gpio0 71 GPIO_ACTIVE_LOW>;
+		post-power-on-delay-ms = <50>;
 	};
 
-	codec_audio: sound {
+	can_carrier_osc: clock-can-carrier-osc {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <20000000>;
+	};
+
+	/* A darker panel needs a longer pulse. */
+	backlight: backlight-lvds {
+		compatible = "pwm-backlight";
+		pinctrl-names = "default";
+		pinctrl-0 = <&evm_bl_en_pins_default>;
+		pwms = <&ecap0 0 2500000 PWM_POLARITY_INVERTED>;
+		enable-gpios = <&mcu_gpio0 11 GPIO_ACTIVE_HIGH>;
+		post-pwm-on-delay-ms = <10>;
+		brightness-levels = <0 20 30 40 50 60 70 80 90 100>;
+		default-brightness-level = <9>;
+	};
+
+	panel {
+		compatible = "waveshare,10.1inch-lcd-d", "panel-lvds";
+		width-mm = <223>;
+		height-mm = <125>;
+		data-mapping = "vesa-24";
+		backlight = <&backlight>;
+
+		panel-timing {
+			clock-frequency = <51200000>;
+			hactive = <1024>;
+			vactive = <600>;
+			hfront-porch = <160>;
+			hback-porch = <140>;
+			hsync-len = <20>;
+			vfront-porch = <12>;
+			vback-porch = <20>;
+			vsync-len = <3>;
+			hsync-active = <0>;
+			vsync-active = <0>;
+			de-active = <1>;
+		};
+
+		port {
+			panel_in: endpoint {
+				remote-endpoint = <&oldi0_dss0_out>;
+			};
+		};
+	};
+
+	audio_mclk: clock-audio-mclk {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <12288000>;
+	};
+
+	sound {
 		compatible = "simple-audio-card";
-		simple-audio-card,name = "J722S-EVM";
+		simple-audio-card,name = "Core67-EVM";
 		simple-audio-card,widgets =
 			"Headphone",	"Headphone Jack",
-			"Line",		"Line In",
 			"Microphone",	"Microphone Jack";
 		simple-audio-card,routing =
 			"Headphone Jack",	"HPLOUT",
 			"Headphone Jack",	"HPROUT",
-			"LINE1L",		"Line In",
-			"LINE1R",		"Line In",
 			"MIC3R",		"Microphone Jack",
 			"Microphone Jack",	"Mic Bias";
 		simple-audio-card,format = "dsp_b";
@@ -229,178 +157,136 @@
 		simple-audio-card,bitclock-inversion;
 
 		simple-audio-card,cpu {
-			sound-dai = <&mcasp1>;
+			sound-dai = <&mcasp0>;
 		};
 
 		sound_master: simple-audio-card,codec {
 			sound-dai = <&tlv320aic3106>;
-			clocks = <&tlv320_mclk>;
+			clocks = <&audio_mclk>;
 		};
 	};
 
-	transceiver0: can-phy0 {
-		compatible = "ti,tcan1042";
-		#phy-cells = <0>;
-		max-bitrate = <5000000>;
+	leds {
+		compatible = "gpio-leds";
 		pinctrl-names = "default";
-		pinctrl-0 = <&mcu_mcan0_gpio_pins_default>;
-		standby-gpios = <&mcu_gpio0 12 GPIO_ACTIVE_HIGH>;
-	};
+		pinctrl-0 = <&evm_led_pins_default>;
 
-	transceiver1: can-phy1 {
-		compatible = "ti,tcan1042";
-		#phy-cells = <0>;
-		max-bitrate = <5000000>;
-	};
+		led-power {
+			label = "power";
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_POWER;
+			gpios = <&main_gpio0 13 GPIO_ACTIVE_HIGH>;
+			default-state = "on";
+		};
 
-	transceiver2: can-phy2 {
-		compatible = "ti,tcan1042";
-		#phy-cells = <0>;
-		max-bitrate = <5000000>;
-		standby-gpios = <&exp1 17 GPIO_ACTIVE_HIGH>;
-	};
-
-	hdmi0: connector-hdmi {
-		compatible = "hdmi-connector";
-		label = "hdmi";
-		type = "a";
-		port {
-			hdmi_connector_in: endpoint {
-				remote-endpoint = <&sii9022_out>;
-			};
+		led-status {
+			label = "status";
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_STATUS;
+			gpios = <&main_gpio0 14 GPIO_ACTIVE_HIGH>;
+			default-state = "on";
 		};
 	};
 
-	edp0_refclk: clock-edp0-refclk {
-		#clock-cells = <0>;
-		compatible = "fixed-clock";
-		clock-frequency = <19200000>;
-	};
+	/* Nothing acts on this key by itself. */
+	gpio-keys {
+		compatible = "gpio-keys";
+		pinctrl-names = "default";
+		pinctrl-0 = <&evm_key_pins_default>;
 
-	dp0_pwr_3v3: regulator-dp0-prw {
-		compatible = "regulator-fixed";
-		regulator-name = "dp0-pwr";
-		regulator-min-microvolt = <3300000>;
-		regulator-max-microvolt = <3300000>;
-		gpio = <&exp2 2 GPIO_ACTIVE_HIGH>; /* P2 - DP0_PWR_SW_EN */
-		enable-active-high;
-		regulator-always-on;
-	};
-
-	dp0: connector-dp0 {
-		compatible = "dp-connector";
-		label = "DP0";
-		type = "full-size";
-		dp-pwr-supply = <&dp0_pwr_3v3>;
-
-		port {
-			dp0_connector_in: endpoint {
-				remote-endpoint = <&dp0_out>;
-			};
+		key-user {
+			label = "user";
+			gpios = <&main_gpio0 32 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_PROG1>;
+			debounce-interval = <20>;
 		};
 	};
 };
 
+/*
+ * Memory of the two Cortex-R5F cores for applications, as in the TI SDK. The
+ * range of the first core leaves out the stacks of the device manager, so that
+ * remoteproc rejects firmware that would overwrite them.
+ */
+&reserved_memory {
+	mcu_r5fss0_core0_dma_memory_region: memory@a1000000 {
+		compatible = "shared-dma-pool";
+		reg = <0x00 0xa1000000 0x00 0x100000>;
+		no-map;
+	};
+
+	mcu_r5fss0_core0_memory_region: memory@a1100000 {
+		compatible = "shared-dma-pool";
+		reg = <0x00 0xa1100000 0x00 0x2f0000>;
+		no-map;
+	};
+
+	mcu_r5fss0_core0_upper_memory_region: memory@a1400000 {
+		compatible = "shared-dma-pool";
+		reg = <0x00 0xa1400000 0x00 0xc00000>;
+		no-map;
+	};
+
+	main_r5fss0_core0_dma_memory_region: memory@a2000000 {
+		compatible = "shared-dma-pool";
+		reg = <0x00 0xa2000000 0x00 0x100000>;
+		no-map;
+	};
+
+	main_r5fss0_core0_memory_region: memory@a2100000 {
+		compatible = "shared-dma-pool";
+		reg = <0x00 0xa2100000 0x00 0xf00000>;
+		no-map;
+	};
+
+	/*
+	 * Shared memory of the Cortex-R5F cores in the TI IPC examples, with the
+	 * size that TI uses. The queues between the cores start at 0xa5200000.
+	 */
+	rtos_ipc_memory_region: memory@a5000000 {
+		reg = <0x00 0xa5000000 0x00 0x1c00000>;
+		no-map;
+	};
+};
+
 &main_pmx0 {
-
-	main_mcan0_pins_default: main-mcan0-default-pins {
+	evm_gpio0_pins_default: evm-gpio0-default-pins {
 		pinctrl-single,pins = <
-			J722S_IOPAD(0x1dc, PIN_INPUT, 0) /* (C22) MCAN0_RX */
-			J722S_IOPAD(0x1d8, PIN_OUTPUT, 0) /*(D22) MCAN0_TX */
+			J722S_IOPAD(0x002c, PIN_INPUT, 7) /* (K26) GPIO0_11 */
+			J722S_IOPAD(0x0030, PIN_INPUT, 7) /* (K23) GPIO0_12 */
+			J722S_IOPAD(0x0088, PIN_INPUT, 7) /* (N22) GPIO0_33 */
+			J722S_IOPAD(0x008c, PIN_INPUT, 7) /* (N23) GPIO0_34 */
+			J722S_IOPAD(0x0090, PIN_INPUT, 7) /* (P27) GPIO0_35 */
+			J722S_IOPAD(0x0094, PIN_INPUT, 7) /* (P26) GPIO0_36 */
+			J722S_IOPAD(0x0098, PIN_INPUT, 7) /* (V21) GPIO0_37 */
+			J722S_IOPAD(0x00a4, PIN_INPUT, 7) /* (N25) GPIO0_40 */
+			J722S_IOPAD(0x00ec, PIN_INPUT, 7) /* (AA22) GPIO0_58 */
+			J722S_IOPAD(0x0104, PIN_INPUT, 7) /* (AC26) GPIO0_64 */
+			J722S_IOPAD(0x0128, PIN_INPUT, 7) /* (H21) GPIO0_72 */
 		>;
 	};
 
-	main_i2c0_pins_default: main-i2c0-default-pins {
+	evm_gpio1_pins_default: evm-gpio1-default-pins {
 		pinctrl-single,pins = <
-			J722S_IOPAD(0x01e0, PIN_INPUT_PULLUP, 0) /* (D23) I2C0_SCL */
-			J722S_IOPAD(0x01e4, PIN_INPUT_PULLUP, 0) /* (B22) I2C0_SDA */
-		>;
-		bootph-all;
-	};
-
-	main_i2c1_pins_default: main-i2c1-default-pins {
-		pinctrl-single,pins = <
-			J722S_IOPAD(0x01e8, PIN_INPUT_PULLUP, 0) /* (C24) I2C1_SCL */
-			J722S_IOPAD(0x01ec, PIN_INPUT_PULLUP, 0) /* (A22) I2C1_SDA */
-		>;
-		bootph-all;
-	};
-
-	main_i2c2_pins_default: main-i2c2-default-pins {
-		pinctrl-single,pins = <
-			J722S_IOPAD(0x00b0, PIN_INPUT_PULLUP, 1) /* (P22) GPMC0_CSn2.I2C2_SCL */
-			J722S_IOPAD(0x00b4, PIN_INPUT_PULLUP, 1) /* (P23) GPMC0_CSn3.I2C2_SDA */
+			J722S_IOPAD(0x0194, PIN_INPUT, 7) /* (A25) GPIO1_7 */
+			J722S_IOPAD(0x01b8, PIN_INPUT, 7) /* (C20) GPIO1_16 */
 		>;
 	};
 
-	main_uart0_pins_default: main-uart0-default-pins {
+	evm_phy0_pins_default: evm-phy0-default-pins {
 		pinctrl-single,pins = <
-			J722S_IOPAD(0x01c8, PIN_INPUT, 0)	/* (A22) UART0_RXD */
-			J722S_IOPAD(0x01cc, PIN_OUTPUT, 0)	/* (B22) UART0_TXD */
-		>;
-		bootph-all;
-	};
-
-	main_uart5_pins_default: main-uart5-default-pins {
-		pinctrl-single,pins = <
-			J722S_IOPAD(0x0108, PIN_INPUT, 3)       /* (J27) UART5_RXD */
-			J722S_IOPAD(0x010c, PIN_OUTPUT, 3)      /* (H27) UART5_TXD */
+			J722S_IOPAD(0x007c, PIN_INPUT, 7) /* (T23) GPIO0_31 */
 		>;
 	};
 
-	vdd_sd_dv_pins_default: vdd-sd-dv-default-pins {
+	evm_rgmii1_pins_default: evm-rgmii1-default-pins {
 		pinctrl-single,pins = <
-			J722S_IOPAD(0x0120, PIN_INPUT, 7) /* (F27) MMC2_CMD.GPIO0_70 */
-		>;
-		bootph-all;
-	};
-
-	main_mmc1_pins_default: main-mmc1-default-pins {
-		pinctrl-single,pins = <
-			J722S_IOPAD(0x023c, PIN_INPUT, 0) /* (H22) MMC1_CMD */
-			J722S_IOPAD(0x0234, PIN_OUTPUT, 0) /* (H24) MMC1_CLK */
-			J722S_IOPAD(0x0230, PIN_INPUT, 0) /* (H23) MMC1_DAT0 */
-			J722S_IOPAD(0x022c, PIN_INPUT_PULLUP, 0) /* (H20) MMC1_DAT1 */
-			J722S_IOPAD(0x0228, PIN_INPUT_PULLUP, 0) /* (J23) MMC1_DAT2 */
-			J722S_IOPAD(0x0224, PIN_INPUT_PULLUP, 0) /* (H25) MMC1_DAT3 */
-			J722S_IOPAD(0x0240, PIN_INPUT, 0) /* (B24) MMC1_SDCD */
-		>;
-		bootph-all;
-	};
-
-	mdio_pins_default: mdio-default-pins {
-		pinctrl-single,pins = <
-			J722S_IOPAD(0x0160, PIN_OUTPUT, 0) /* (AC24) MDIO0_MDC */
-			J722S_IOPAD(0x015c, PIN_INPUT, 0) /* (AD25) MDIO0_MDIO */
-		>;
-		bootph-all;
-	};
-
-	ospi0_pins_default: ospi0-default-pins {
-		pinctrl-single,pins = <
-			J722S_IOPAD(0x0000, PIN_OUTPUT, 0) /* (L24) OSPI0_CLK */
-			J722S_IOPAD(0x002c, PIN_OUTPUT, 0) /* (K26) OSPI0_CSn0 */
-			J722S_IOPAD(0x000c, PIN_INPUT, 0) /* (K27) OSPI0_D0 */
-			J722S_IOPAD(0x0010, PIN_INPUT, 0) /* (L27) OSPI0_D1 */
-			J722S_IOPAD(0x0014, PIN_INPUT, 0) /* (L26) OSPI0_D2 */
-			J722S_IOPAD(0x0018, PIN_INPUT, 0) /* (L25) OSPI0_D3 */
-			J722S_IOPAD(0x001c, PIN_INPUT, 0) /* (L21) OSPI0_D4 */
-			J722S_IOPAD(0x0020, PIN_INPUT, 0) /* (M26) OSPI0_D5 */
-			J722S_IOPAD(0x0024, PIN_INPUT, 0) /* (N27) OSPI0_D6 */
-			J722S_IOPAD(0x0028, PIN_INPUT, 0) /* (M27) OSPI0_D7 */
-			J722S_IOPAD(0x0008, PIN_INPUT, 0) /* (L22) OSPI0_DQS */
-		>;
-		bootph-all;
-	};
-
-	rgmii1_pins_default: rgmii1-default-pins {
-		pinctrl-single,pins = <
-			J722S_IOPAD(0x014c, PIN_INPUT, 0) /* (AC25) RGMII1_RD0 */
-			J722S_IOPAD(0x0150, PIN_INPUT, 0) /* (AD27) RGMII1_RD1 */
-			J722S_IOPAD(0x0154, PIN_INPUT, 0) /* (AE24) RGMII1_RD2 */
-			J722S_IOPAD(0x0158, PIN_INPUT, 0) /* (AE26) RGMII1_RD3 */
-			J722S_IOPAD(0x0148, PIN_INPUT, 0) /* (AE27) RGMII1_RXC */
-			J722S_IOPAD(0x0144, PIN_INPUT, 0) /* (AD23) RGMII1_RX_CTL */
+			J722S_IOPAD(0x014c, PIN_INPUT, 0)  /* (AC25) RGMII1_RD0 */
+			J722S_IOPAD(0x0150, PIN_INPUT, 0)  /* (AD27) RGMII1_RD1 */
+			J722S_IOPAD(0x0154, PIN_INPUT, 0)  /* (AE24) RGMII1_RD2 */
+			J722S_IOPAD(0x0158, PIN_INPUT, 0)  /* (AE26) RGMII1_RD3 */
+			J722S_IOPAD(0x0148, PIN_INPUT, 0)  /* (AE27) RGMII1_RXC */
+			J722S_IOPAD(0x0144, PIN_INPUT, 0)  /* (AD23) RGMII1_RX_CTL */
 			J722S_IOPAD(0x0134, PIN_OUTPUT, 0) /* (AF27) RGMII1_TD0 */
 			J722S_IOPAD(0x0138, PIN_OUTPUT, 0) /* (AE23) RGMII1_TD1 */
 			J722S_IOPAD(0x013c, PIN_OUTPUT, 0) /* (AG25) RGMII1_TD2 */
@@ -408,90 +294,327 @@
 			J722S_IOPAD(0x0130, PIN_OUTPUT, 0) /* (AG26) RGMII1_TXC */
 			J722S_IOPAD(0x012c, PIN_OUTPUT, 0) /* (AF25) RGMII1_TX_CTL */
 		>;
-		bootph-all;
 	};
 
-	main_usb1_pins_default: main-usb1-default-pins {
+	evm_uart1_pins_default: evm-uart1-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x01ac, PIN_INPUT, 2)  /* (C27) UART1_RXD */
+			J722S_IOPAD(0x01b0, PIN_OUTPUT, 2) /* (F24) UART1_TXD */
+			J722S_IOPAD(0x0198, PIN_OUTPUT, 2) /* (A26) UART1_RTSn */
+		>;
+	};
+
+	evm_uart2_pins_default: evm-uart2-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x00b8, PIN_INPUT, 4)  /* (W27) UART2_RXD */
+			J722S_IOPAD(0x00bc, PIN_OUTPUT, 4) /* (W25) UART2_TXD */
+			J722S_IOPAD(0x0100, PIN_OUTPUT, 4) /* (AB23) UART2_RTSn */
+		>;
+	};
+
+	evm_uart3_pins_default: evm-uart3-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x00c0, PIN_INPUT, 4)  /* (W24) UART3_RXD */
+			J722S_IOPAD(0x00c4, PIN_OUTPUT, 4) /* (W23) UART3_TXD */
+		>;
+	};
+
+	evm_uart4_pins_default: evm-uart4-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x00c8, PIN_INPUT, 4)  /* (W22) UART4_RXD */
+			J722S_IOPAD(0x00cc, PIN_OUTPUT, 4) /* (W21) UART4_TXD */
+			J722S_IOPAD(0x00f0, PIN_OUTPUT, 4) /* (AB26) UART4_RTSn */
+		>;
+	};
+
+	evm_uart5_pins_default: evm-uart5-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x00d0, PIN_INPUT, 4)  /* (Y26) UART5_RXD */
+			J722S_IOPAD(0x00d4, PIN_OUTPUT, 4) /* (Y27) UART5_TXD */
+			J722S_IOPAD(0x00e8, PIN_OUTPUT, 4) /* (AA23) UART5_RTSn */
+		>;
+	};
+
+	evm_uart6_pins_default: evm-uart6-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x009c, PIN_INPUT, 3)  /* (W26) UART6_RXD */
+			J722S_IOPAD(0x00a0, PIN_OUTPUT, 3) /* (N24) UART6_TXD */
+		>;
+	};
+
+	evm_mcan0_pins_default: evm-mcan0-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x01dc, PIN_INPUT, 0)  /* (C22) MCAN0_RX */
+			J722S_IOPAD(0x01d8, PIN_OUTPUT, 0) /* (D22) MCAN0_TX */
+		>;
+	};
+
+	evm_mcan1_pins_default: evm-mcan1-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x00b4, PIN_INPUT, 5)  /* (P23) MCAN1_RX */
+			J722S_IOPAD(0x00b0, PIN_OUTPUT, 5) /* (P22) MCAN1_TX */
+		>;
+	};
+
+	evm_i2c0_pins_default: evm-i2c0-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x01e0, PIN_INPUT_PULLUP, 0) /* (D23) I2C0_SCL */
+			J722S_IOPAD(0x01e4, PIN_INPUT_PULLUP, 0) /* (B22) I2C0_SDA */
+		>;
+	};
+
+	evm_i2c1_pins_default: evm-i2c1-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x01e8, PIN_INPUT_PULLUP, 0) /* (C24) I2C1_SCL */
+			J722S_IOPAD(0x01ec, PIN_INPUT_PULLUP, 0) /* (A22) I2C1_SDA */
+		>;
+	};
+
+	evm_rtc_int_pins_default: evm-rtc-int-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x0078, PIN_INPUT_PULLUP, 7) /* (V23) GPIO0_30 */
+		>;
+	};
+
+	evm_spi0_pins_default: evm-spi0-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x01bc, PIN_INPUT, 0) /* (D20) SPI0_CLK */
+			J722S_IOPAD(0x01b4, PIN_INPUT, 0) /* (B20) SPI0_CS0 */
+			J722S_IOPAD(0x01c0, PIN_INPUT, 0) /* (E19) SPI0_D0 */
+			J722S_IOPAD(0x01c4, PIN_INPUT, 0) /* (E20) SPI0_D1 */
+		>;
+	};
+
+	evm_sd_power_pins_default: evm-sd-power-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x0244, PIN_INPUT, 7) /* (A24) GPIO1_49 */
+		>;
+	};
+
+	evm_mmc1_pins_default: evm-mmc1-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x023c, PIN_INPUT, 0)        /* (H22) MMC1_CMD */
+			J722S_IOPAD(0x0234, PIN_OUTPUT, 0)       /* (H24) MMC1_CLK */
+			J722S_IOPAD(0x0230, PIN_INPUT, 0)        /* (H23) MMC1_DAT0 */
+			J722S_IOPAD(0x022c, PIN_INPUT_PULLUP, 0) /* (H20) MMC1_DAT1 */
+			J722S_IOPAD(0x0228, PIN_INPUT_PULLUP, 0) /* (J23) MMC1_DAT2 */
+			J722S_IOPAD(0x0224, PIN_INPUT_PULLUP, 0) /* (H25) MMC1_DAT3 */
+			J722S_IOPAD(0x0240, PIN_INPUT, 7)        /* (B24) MMC1_SDCD */
+		>;
+	};
+
+	evm_wifi_pins_default: evm-wifi-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x0120, PIN_INPUT, 0)        /* (F27) MMC2_CMD */
+			J722S_IOPAD(0x0118, PIN_OUTPUT, 0)       /* (H26) MMC2_CLK */
+			J722S_IOPAD(0x0114, PIN_INPUT, 0)        /* (G26) MMC2_DAT0 */
+			J722S_IOPAD(0x0110, PIN_INPUT_PULLUP, 0) /* (G27) MMC2_DAT1 */
+			J722S_IOPAD(0x010c, PIN_INPUT_PULLUP, 0) /* (H27) MMC2_DAT2 */
+			J722S_IOPAD(0x0108, PIN_INPUT_PULLUP, 0) /* (J27) MMC2_DAT3 */
+			J722S_IOPAD(0x011c, PIN_INPUT, 0)        /* MMC2_CLKLB */
+		>;
+	};
+
+	evm_wlan_en_pins_default: evm-wlan-en-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x0124, PIN_INPUT, 7) /* (F26) GPIO0_71 */
+		>;
+	};
+
+	evm_usb0_pins_default: evm-usb0-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x0254, PIN_INPUT, 0) /* (E25) USB0_DRVVBUS */
+		>;
+	};
+
+	evm_usb1_pins_default: evm-usb1-default-pins {
 		pinctrl-single,pins = <
 			J722S_IOPAD(0x0258, PIN_INPUT, 0) /* (B27) USB1_DRVVBUS */
 		>;
 	};
 
-	main_mcasp1_pins_default: main-mcasp1-default-pins {
+	evm_pcie0_pins_default: evm-pcie0-default-pins {
 		pinctrl-single,pins = <
-			J722S_IOPAD(0x0090, PIN_INPUT, 2) /* (P27) GPMC0_BE0n_CLE.MCASP1_ACLKX */
-			J722S_IOPAD(0x0098, PIN_INPUT, 2) /* (V21) GPMC0_WAIT0.MCASP1_AFSX */
-			J722S_IOPAD(0x008c, PIN_OUTPUT, 2) /* (N23) GPMC0_WEn.MCASP1_AXR0 */
-			J722S_IOPAD(0x0084, PIN_INPUT, 2) /* (N21) GPMC0_ADVn_ALE.MCASP1_AXR2 */
+			J722S_IOPAD(0x02ac, PIN_INPUT, 0) /* (F25) PCIE0_CLKREQn */
 		>;
 	};
 
-	pmic_irq_pins_default: pmic-irq-default-pins {
+	evm_led_pins_default: evm-led-default-pins {
 		pinctrl-single,pins = <
-			J722S_IOPAD(0x030, PIN_INPUT, 7) /* (K23) GPIO0_12 */
+			J722S_IOPAD(0x0034, PIN_INPUT, 7) /* (K22) GPIO0_13 */
+			J722S_IOPAD(0x0038, PIN_INPUT, 7) /* (J22) GPIO0_14 */
 		>;
 	};
 
-	main_gpio0_ioexp_intr_pins_default: main-gpio0-ioexp-intr-default-pins {
+	evm_key_pins_default: evm-key-default-pins {
 		pinctrl-single,pins = <
-			J722S_IOPAD(0x0110, PIN_INPUT, 7) /* (G27) MMC2_DAT1.GPIO0_67 */
+			J722S_IOPAD(0x0084, PIN_INPUT, 7) /* (N21) GPIO0_32 */
 		>;
 	};
 
-	main_dpi_pins_default: main-dpi-default-pins {
+	evm_ctp_pins_default: evm-ctp-default-pins {
 		pinctrl-single,pins = <
-			J722S_IOPAD(0x0100, PIN_OUTPUT, 0) /* (AB23) VOUT0_VSYNC */
-			J722S_IOPAD(0x00f8, PIN_OUTPUT, 0) /* (AB24) VOUT0_HSYNC */
-			J722S_IOPAD(0x0104, PIN_OUTPUT, 0) /* (AC26) VOUT0_PCLK */
-			J722S_IOPAD(0x00fc, PIN_OUTPUT, 0) /* (AC27) VOUT0_DE */
-			J722S_IOPAD(0x00b8, PIN_OUTPUT, 0) /* (W27) VOUT0_DATA0 */
-			J722S_IOPAD(0x00bc, PIN_OUTPUT, 0) /* (W25) VOUT0_DATA1 */
-			J722S_IOPAD(0x00c0, PIN_OUTPUT, 0) /* (W24) VOUT0_DATA2 */
-			J722S_IOPAD(0x00c4, PIN_OUTPUT, 0) /* (W23) VOUT0_DATA3 */
-			J722S_IOPAD(0x00c8, PIN_OUTPUT, 0) /* (W22) VOUT0_DATA4 */
-			J722S_IOPAD(0x00cc, PIN_OUTPUT, 0) /* (W21) VOUT0_DATA5 */
-			J722S_IOPAD(0x00d0, PIN_OUTPUT, 0) /* (Y26) VOUT0_DATA6 */
-			J722S_IOPAD(0x00d4, PIN_OUTPUT, 0) /* (Y27) VOUT0_DATA7 */
-			J722S_IOPAD(0x00d8, PIN_OUTPUT, 0) /* (AA24) VOUT0_DATA8 */
-			J722S_IOPAD(0x00dc, PIN_OUTPUT, 0) /* (AA27) VOUT0_DATA9 */
-			J722S_IOPAD(0x00e0, PIN_OUTPUT, 0) /* (AA25) VOUT0_DATA10 */
-			J722S_IOPAD(0x00e4, PIN_OUTPUT, 0) /* (AB25) VOUT0_DATA11 */
-			J722S_IOPAD(0x00e8, PIN_OUTPUT, 0) /* (AA23) VOUT0_DATA12 */
-			J722S_IOPAD(0x00ec, PIN_OUTPUT, 0) /* (AA22) VOUT0_DATA13 */
-			J722S_IOPAD(0x00f0, PIN_OUTPUT, 0) /* (AB26) VOUT0_DATA14 */
-			J722S_IOPAD(0x00f4, PIN_OUTPUT, 0) /* (AB27) VOUT0_DATA15 */
-			J722S_IOPAD(0x005c, PIN_OUTPUT, 1) /* (U27) GPMC0_AD8.VOUT0_DATA16 */
-			J722S_IOPAD(0x0060, PIN_OUTPUT, 1) /* (U26) GPMC0_AD9.VOUT0_DATA17 */
-			J722S_IOPAD(0x0064, PIN_OUTPUT, 1) /* (V27) GPMC0_AD10.VOUT0_DATA18 */
-			J722S_IOPAD(0x0068, PIN_OUTPUT, 1) /* (V25) GPMC0_AD11.VOUT0_DATA19 */
-			J722S_IOPAD(0x006c, PIN_OUTPUT, 1) /* (V26) GPMC0_AD12.VOUT0_DATA20 */
-			J722S_IOPAD(0x0070, PIN_OUTPUT, 1) /* (V24) GPMC0_AD13.VOUT0_DATA21 */
-			J722S_IOPAD(0x0074, PIN_OUTPUT, 1) /* (V22) GPMC0_AD14.VOUT0_DATA22 */
-			J722S_IOPAD(0x0078, PIN_OUTPUT, 1) /* (V23) GPMC0_AD15.VOUT0_DATA23 */
-			J722S_IOPAD(0x009c, PIN_OUTPUT, 1) /* (W26) GPMC0_WAIT1.VOUT0_EXTPCLKIN */
+			J722S_IOPAD(0x00a8, PIN_INPUT, 7) /* (R27) GPIO0_41 */
+			J722S_IOPAD(0x00ac, PIN_INPUT, 7) /* (P21) GPIO0_42 */
 		>;
 	};
+
+	evm_bl_pwm_pins_default: evm-bl-pwm-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x01f0, PIN_OUTPUT, 8) /* (A23) ECAP0_IN_APWM_OUT */
+		>;
+	};
+
+	evm_mcasp0_pins_default: evm-mcasp0-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x01a4, PIN_INPUT, 0) /* (D25) MCASP0_ACLKX */
+			J722S_IOPAD(0x01a8, PIN_INPUT, 0) /* (C26) MCASP0_AFSX */
+			J722S_IOPAD(0x01a0, PIN_INPUT, 0) /* (F23) MCASP0_AXR0 */
+			J722S_IOPAD(0x019c, PIN_INPUT, 0) /* (B25) MCASP0_AXR1 */
+		>;
+	};
+
+	evm_audio_pins_default: evm-audio-default-pins {
+		pinctrl-single,pins = <
+			J722S_IOPAD(0x0074, PIN_INPUT, 7) /* (V22) GPIO0_29 */
+		>;
+	};
+};
+
+&mcu_pmx0 {
+	evm_mcu_gpio0_pins_default: evm-mcu-gpio0-default-pins {
+		pinctrl-single,pins = <
+			J722S_MCU_IOPAD(0x001c, PIN_INPUT, 7) /* (B5) MCU_GPIO0_7 */
+		>;
+	};
+
+	evm_wkup_uart0_pins_default: evm-wkup-uart0-default-pins {
+		pinctrl-single,pins = <
+			J722S_MCU_IOPAD(0x0030, PIN_OUTPUT, 0) /* (C3) WKUP_UART0_RTSn */
+			J722S_MCU_IOPAD(0x0024, PIN_INPUT, 0)  /* (B3) WKUP_UART0_RXD */
+			J722S_MCU_IOPAD(0x0028, PIN_OUTPUT, 0) /* (C8) WKUP_UART0_TXD */
+		>;
+	};
+
+	evm_mcu_uart0_pins_default: evm-mcu-uart0-default-pins {
+		pinctrl-single,pins = <
+			J722S_MCU_IOPAD(0x0020, PIN_OUTPUT, 0) /* (C5) MCU_UART0_RTSn */
+			J722S_MCU_IOPAD(0x0014, PIN_INPUT, 0)  /* (B8) MCU_UART0_RXD */
+			J722S_MCU_IOPAD(0x0018, PIN_OUTPUT, 0) /* (B4) MCU_UART0_TXD */
+		>;
+	};
+
+	evm_mcu_mcan0_pins_default: evm-mcu-mcan0-default-pins {
+		pinctrl-single,pins = <
+			J722S_MCU_IOPAD(0x0038, PIN_INPUT, 0)  /* (D8) MCU_MCAN0_RX */
+			J722S_MCU_IOPAD(0x0034, PIN_OUTPUT, 0) /* (B2) MCU_MCAN0_TX */
+		>;
+	};
+
+	evm_mcu_mcan1_pins_default: evm-mcu-mcan1-default-pins {
+		pinctrl-single,pins = <
+			J722S_MCU_IOPAD(0x0040, PIN_INPUT, 0)  /* (B1) MCU_MCAN1_RX */
+			J722S_MCU_IOPAD(0x003c, PIN_OUTPUT, 0) /* (C1) MCU_MCAN1_TX */
+		>;
+	};
+
+	evm_mcu_i2c0_pins_default: evm-mcu-i2c0-default-pins {
+		pinctrl-single,pins = <
+			J722S_MCU_IOPAD(0x0044, PIN_INPUT, 0) /* (B13) MCU_I2C0_SCL */
+			J722S_MCU_IOPAD(0x0048, PIN_INPUT, 0) /* (E11) MCU_I2C0_SDA */
+		>;
+	};
+
+	evm_mcu_spi0_pins_default: evm-mcu-spi0-default-pins {
+		pinctrl-single,pins = <
+			J722S_MCU_IOPAD(0x0008, PIN_INPUT, 0) /* (A9) MCU_SPI0_CLK */
+			J722S_MCU_IOPAD(0x0000, PIN_INPUT, 0) /* (C12) MCU_SPI0_CS0 */
+			J722S_MCU_IOPAD(0x000c, PIN_INPUT, 0) /* (B12) MCU_SPI0_D0 */
+			J722S_MCU_IOPAD(0x0010, PIN_INPUT, 0) /* (C11) MCU_SPI0_D1 */
+		>;
+	};
+
+	evm_can_int_pins_default: evm-can-int-default-pins {
+		pinctrl-single,pins = <
+			J722S_MCU_IOPAD(0x0004, PIN_INPUT, 7) /* (A10) MCU_GPIO0_1 */
+		>;
+	};
+
+	evm_pcie_rst_pins_default: evm-pcie-rst-default-pins {
+		pinctrl-single,pins = <
+			J722S_MCU_IOPAD(0x0084, PIN_INPUT, 7) /* (F12) MCU_GPIO0_23 */
+		>;
+	};
+
+	evm_bl_en_pins_default: evm-bl-en-default-pins {
+		pinctrl-single,pins = <
+			J722S_MCU_IOPAD(0x002c, PIN_INPUT, 7) /* (C4) MCU_GPIO0_11 */
+		>;
+	};
+};
+
+&main_gpio0 {
+	pinctrl-0 = <&core67_gpio_pins_default>, <&evm_gpio0_pins_default>;
+
+	/*
+	 * UART0 is the debug console. High would also connect the Bluetooth
+	 * module to it, so both cannot be used at the same time.
+	 */
+	uart0-bt-hog {
+		gpio-hog;
+		gpios = <11 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "uart0-bt-select";
+	};
+};
+
+&main_gpio1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_gpio1_pins_default>;
+};
+
+&mcu_gpio0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_mcu_gpio0_pins_default>;
+	status = "okay";
+};
+
+/* Card detect is a GPIO here. The controller itself runs in test mode. */
+&sdhci1 {
+	pinctrl-0 = <&evm_mmc1_pins_default>;
+	vmmc-supply = <&vdd_mmc1>;
+	cd-gpios = <&main_gpio1 48 GPIO_ACTIVE_LOW>;
+	cd-debounce-delay-ms = <100>;
+	ti,fails-without-test-cd;
+};
+
+&sdhci2 {
+	/* RTL8821CS */
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_wifi_pins_default>;
+	mmc-pwrseq = <&wlan_pwrseq>;
+	bus-width = <4>;
+	non-removable;
+	ti,fails-without-test-cd;
+	cap-power-off-card;
+	keep-power-in-suspend;
+	ti,driver-strength-ohm = <50>;
+	status = "okay";
 };
 
 &cpsw3g {
-	status = "okay";
-	pinctrl-names = "default";
-	pinctrl-0 = <&rgmii1_pins_default>;
-
-	cpts@3d000 {
-		/* MAP HW3_TS_PUSH to GENF1 */
-		ti,pps = <2 1>;
-	};
+	pinctrl-0 = <&core67_rmii2_pins_default>, <&evm_rgmii1_pins_default>;
 };
 
 &cpsw3g_mdio {
-	status = "okay";
-	pinctrl-names = "default";
-	pinctrl-0 = <&mdio_pins_default>;
+	pinctrl-0 = <&core67_mdio_pins_default>, <&evm_phy0_pins_default>;
 
-	cpsw3g_phy0: ethernet-phy@0 {
-		reg = <0>;
-		bootph-all;
+	cpsw3g_phy0: ethernet-phy@f {
+		compatible = "ethernet-phy-id2000.a231";
+		reg = <0xf>;
+		reset-gpios = <&main_gpio0 31 GPIO_ACTIVE_LOW>;
+		reset-assert-us = <10>;
+		reset-deassert-us = <1000>;
 		ti,rx-internal-delay = <DP83867_RGMIIDCTL_2_00_NS>;
 		ti,fifo-depth = <DP83867_PHYCR_FIFO_DEPTH_4_B_NIB>;
 		ti,min-output-impedance;
@@ -499,631 +622,319 @@
 };
 
 &cpsw_port1 {
-	phy-mode = "rgmii-rxid";
+	phy-mode = "rgmii-id";
 	phy-handle = <&cpsw3g_phy0>;
 	status = "okay";
 };
 
-&main_gpio1 {
+/*
+ * Eight RS-485 ports. RTS switches the direction, except on UART3 and UART6,
+ * whose transceivers switch by themselves. The transceivers need the inverted
+ * RTS polarity.
+ */
+&wkup_uart0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_wkup_uart0_pins_default>;
+	clocks = <&k3_clks 114 0>;
+	clock-names = "fclk";
+	linux,rs485-enabled-at-boot-time;
+	rs485-rts-active-low;
 	status = "okay";
 };
 
-&main_uart0 {
+&mcu_uart0 {
 	pinctrl-names = "default";
-	pinctrl-0 = <&main_uart0_pins_default>;
+	pinctrl-0 = <&evm_mcu_uart0_pins_default>;
+	linux,rs485-enabled-at-boot-time;
+	rs485-rts-active-low;
 	status = "okay";
-	bootph-all;
+};
+
+&main_uart1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_uart1_pins_default>;
+	linux,rs485-enabled-at-boot-time;
+	rs485-rts-active-low;
+	status = "okay";
+};
+
+&main_uart2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_uart2_pins_default>;
+	linux,rs485-enabled-at-boot-time;
+	rs485-rts-active-low;
+	status = "okay";
+};
+
+&main_uart3 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_uart3_pins_default>;
+	status = "okay";
+};
+
+&main_uart4 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_uart4_pins_default>;
+	linux,rs485-enabled-at-boot-time;
+	rs485-rts-active-low;
+	status = "okay";
 };
 
 &main_uart5 {
-	/* MAIN UART 5 is used by System firmware */
 	pinctrl-names = "default";
-	pinctrl-0 = <&main_uart5_pins_default>;
-	status = "reserved";
-};
-
-&mcu_pmx0 {
-
-	mcu_i2c0_pins_default: mcu-i2c0-default-pins {
-		pinctrl-single,pins = <
-			J722S_MCU_IOPAD(0x048, PIN_INPUT, 0) /* (E11) MCU_I2C0_SDA */
-			J722S_MCU_IOPAD(0x044, PIN_INPUT, 0) /* (B13) MCU_I2C0_SCL */
-		>;
-	};
-
-	mcu_mcan0_pins_default: mcu-mcan0-default-pins {
-		pinctrl-single,pins = <
-			J722S_MCU_IOPAD(0x038, PIN_INPUT, 0) /* (D8) MCU_MCAN0_RX */
-			J722S_MCU_IOPAD(0x034, PIN_OUTPUT, 0) /* (B2) MCU_MCAN0_TX */
-		>;
-	};
-
-	mcu_mcan1_pins_default: mcu-mcan1-default-pins {
-		pinctrl-single,pins = <
-			J722S_MCU_IOPAD(0x040, PIN_INPUT, 0) /* (B1) MCU_MCAN1_RX */
-			J722S_MCU_IOPAD(0x03C, PIN_OUTPUT, 0) /*(C1) MCU_MCAN1_TX */
-		>;
-	};
-
-	mcu_mcan0_gpio_pins_default: mcu-mcan0-gpio-default-pins {
-		pinctrl-single,pins = <
-			J722S_MCU_IOPAD(0x0030, PIN_OUTPUT, 7) /* (C3) MCU_GPIO0_12 */
-		>;
-	};
-
-	wkup_uart0_pins_default: wkup-uart0-default-pins {
-		pinctrl-single,pins = <
-			J722S_MCU_IOPAD(0x02c, PIN_INPUT, 0)	/* (C7) WKUP_UART0_CTSn */
-			J722S_MCU_IOPAD(0x030, PIN_OUTPUT, 0)	/* (C6) WKUP_UART0_RTSn */
-			J722S_MCU_IOPAD(0x024, PIN_INPUT, 0)	/* (D8) WKUP_UART0_RXD */
-			J722S_MCU_IOPAD(0x028, PIN_OUTPUT, 0)	/* (D7) WKUP_UART0_TXD */
-		>;
-		bootph-all;
-	};
-
-	wkup_i2c0_pins_default: wkup-i2c0-default-pins {
-		pinctrl-single,pins = <
-			J722S_MCU_IOPAD(0x04c, PIN_INPUT_PULLUP, 0)	/* (C7) WKUP_I2C0_SCL */
-			J722S_MCU_IOPAD(0x050, PIN_INPUT_PULLUP, 0)	/* (C6) WKUP_I2C1_SDA */
-		>;
-		bootph-all;
-	};
-};
-
-&wkup_uart0 {
-	/* WKUP UART0 is used by Device Manager firmware */
-	pinctrl-names = "default";
-	pinctrl-0 = <&wkup_uart0_pins_default>;
-	status = "reserved";
-	bootph-all;
-};
-
-&wkup_i2c0 {
-	pinctrl-names = "default";
-	pinctrl-0 = <&wkup_i2c0_pins_default>;
-	clock-frequency = <400000>;
+	pinctrl-0 = <&evm_uart5_pins_default>;
+	linux,rs485-enabled-at-boot-time;
+	rs485-rts-active-low;
 	status = "okay";
-	bootph-all;
+};
 
-	tps65224: pmic@48 {
-		compatible = "ti,tps65224-q1";
-		reg = <0x48>;
+&main_uart6 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_uart6_pins_default>;
+	status = "okay";
+};
+
+&main_mcan0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_mcan0_pins_default>;
+	status = "okay";
+};
+
+&main_mcan1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_mcan1_pins_default>;
+	status = "okay";
+};
+
+&mcu_mcan0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_mcu_mcan0_pins_default>;
+	status = "okay";
+};
+
+&mcu_mcan1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_mcu_mcan1_pins_default>;
+	status = "okay";
+};
+
+&mcu_spi0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_mcu_spi0_pins_default>;
+	status = "okay";
+
+	can_carrier: can@0 {
+		compatible = "microchip,mcp2518fd";
+		reg = <0>;
 		pinctrl-names = "default";
-		pinctrl-0 = <&pmic_irq_pins_default>;
-		interrupt-parent = <&main_gpio0>;
-		interrupts = <0 IRQ_TYPE_EDGE_FALLING>;
-		ti,primary-pmic;
-
-		gpio-controller;
-		#gpio-cells = <2>;
-
-		buck12-supply = <&vsys_io_3v3>;
-		buck3-supply = <&vsys_io_3v3>;
-		buck4-supply = <&vsys_io_3v3>;
-
-		ldo1-supply = <&vsys_io_3v3>;
-		ldo2-supply = <&vsys_io_3v3>;
-		ldo3-supply = <&vsys_io_3v3>;
-
-		regulators {
-
-			buck1: buck1 {
-				regulator-name = "vcc1v8_io_buck1";
-				regulator-min-microvolt = <1800000>;
-				regulator-max-microvolt = <1800000>;
-				regulator-boot-on;
-				regulator-always-on;
-				bootph-all;
-			};
-
-			buck2: buck2 {
-				regulator-name = "vcc1v1_ddr_buck2";
-				regulator-min-microvolt = <1100000>;
-				regulator-max-microvolt = <1100000>;
-				regulator-boot-on;
-				regulator-always-on;
-			};
-
-			buck3: buck3 {
-				regulator-name = "vcc0v85_ram_buck3";
-				regulator-min-microvolt = <850000>;
-				regulator-max-microvolt = <850000>;
-				regulator-boot-on;
-				regulator-always-on;
-			};
-
-			buck4: buck4 {
-				regulator-name = "vcc0v75_ioret_buck4";
-				regulator-min-microvolt = <750000>;
-				regulator-max-microvolt = <750000>;
-				regulator-boot-on;
-				regulator-always-on;
-			};
-
-			ldo1: ldo1 {
-				regulator-name = "vdda1v8_pll_ldo1";
-				regulator-min-microvolt = <1800000>;
-				regulator-max-microvolt = <1800000>;
-				regulator-boot-on;
-				regulator-always-on;
-			};
-
-			ldo2: ldo2 {
-				regulator-name = "dvdd3v3_ldo2";
-				regulator-min-microvolt = <3300000>;
-				regulator-max-microvolt = <3300000>;
-				regulator-boot-on;
-				regulator-always-on;
-			};
-
-			ldo3: ldo3 {
-				regulator-name = "vdd1v85_phy_ldo3";
-				regulator-min-microvolt = <1800000>;
-				regulator-max-microvolt = <1800000>;
-				regulator-boot-on;
-				regulator-always-on;
-			};
-	       };
+		pinctrl-0 = <&evm_can_int_pins_default>;
+		spi-max-frequency = <10000000>;
+		clocks = <&can_carrier_osc>;
+		interrupt-parent = <&mcu_gpio0>;
+		interrupts = <1 IRQ_TYPE_EDGE_FALLING>;
 	};
 };
 
-&main_i2c0 {
+&main_spi0 {
 	pinctrl-names = "default";
-	pinctrl-0 = <&main_i2c0_pins_default>;
-	clock-frequency = <400000>;
-	status = "okay";
-	bootph-all;
-
-	exp1: gpio@23 {
-		compatible = "ti,tca6424";
-		reg = <0x23>;
-		gpio-controller;
-		#gpio-cells = <2>;
-		gpio-line-names = "TRC_MUX_SEL", "OSPI/ONAND_MUX_SEL",
-				  "MCASP1_FET_SEL", "CTRL_PM_I2C_OE#",
-				  "CSI_VIO_SEL", "USB2.0_MUX_SEL",
-				  "CSI01_MUX_SEL_2", "CSI23_MUX_SEL_2",
-				  "LMK1_OE1", "LMK1_OE0",
-				  "LMK2_OE0", "LMK2_OE1",
-				  "GPIO_RGMII1_RST#", "GPIO_AUD_RSTn",
-				  "GPIO_eMMC_RSTn", "GPIO_uSD_PWR_EN",
-				  "USER_LED2", "MCAN0_STB",
-				  "PCIe0_1L_RC_RSTz", "PCIe0_1L_PRSNT#",
-				  "ENET1_EXP_SPARE2", "ENET1_EXP_PWRDN",
-				  "PD_I2ENET1_I2CMUX_SELC_IRQ", "ENET1_EXP_RESETZ";
-		bootph-all;
-
-		p05-hog {
-			/* P05 - USB2.0_MUX_SEL */
-			gpio-hog;
-			gpios = <5 GPIO_ACTIVE_LOW>;
-			output-low;
-		};
-
-		p01_hog: p01-hog {
-			/* P01 - TRC_MUX_SEL */
-			gpio-hog;
-			gpios = <0 GPIO_ACTIVE_HIGH>;
-			output-low;
-			line-name = "TRC_MUX_SEL";
-		};
-
-		p02_hog: p02-hog {
-			/* P02 - MCASP1_FET_SEL */
-			gpio-hog;
-			gpios = <2 GPIO_ACTIVE_HIGH>;
-			output-high;
-			line-name = "MCASP1_FET_SEL";
-		};
-
-		p13_hog: p13-hog {
-			/* P13 - GPIO_AUD_RSTn */
-			gpio-hog;
-			gpios = <13 GPIO_ACTIVE_HIGH>;
-			output-high;
-			line-name = "GPIO_AUD_RSTn";
-		};
-	};
-
-	tlv320aic3106: audio-codec@1b {
-		#sound-dai-cells = <0>;
-		compatible = "ti,tlv320aic3106";
-		reg = <0x1b>;
-		ai3x-micbias-vg = <1>;  /* 2.0V */
-		AVDD-supply = <&vsys_io_3v3>;
-		IOVDD-supply = <&vsys_io_3v3>;
-		DRVDD-supply = <&vsys_io_3v3>;
-		DVDD-supply = <&vsys_io_1v8>;
-	};
-};
-
-&main_i2c1 {
-	status = "okay";
-	pinctrl-names = "default";
-	pinctrl-0 = <&main_i2c1_pins_default>;
-	clock-frequency = <100000>;
-
-	exp2: gpio@20 {
-		compatible = "ti,tca6416";
-		reg = <0x20>;
-		gpio-controller;
-		#gpio-cells = <2>;
-		gpio-line-names = "DSI_Mux_SEL_2", "GPIO_eDP_ENABLE",
-				  "DP0_PWR_SW_EN", "GPIO_OLDI_RSTn",
-				  "GPIO_HDMI_RSTn", "HDMI_LS_OE",
-				  "", "",
-				  "DSI_GPIO0", "DSI_GPIO1",
-				  "DSI_EDID", "IO_eDP_IRQ",
-				  "OLDI_INT#", "HDMI_INTn",
-				  "", "";
-
-		interrupt-parent = <&main_gpio0>;
-		interrupts = <67 IRQ_TYPE_EDGE_FALLING>;
-		interrupt-controller;
-		#interrupt-cells = <2>;
-
-		pinctrl-names = "default";
-		pinctrl-0 = <&main_gpio0_ioexp_intr_pins_default>;
-		bootph-all;
-
-		p04-hog {
-			/* P04 - GPIO_HDMI_RSTn */
-			gpio-hog;
-			gpios = <4 GPIO_ACTIVE_LOW>;
-			output-low;
-			line-name = "GPIO_HDMI_RSTn";
-		};
-
-		p03-hog {
-			/* P03 - GPIO_OLDI_RSTn */
-			gpio-hog;
-			gpios = <3 GPIO_ACTIVE_LOW>;
-			output-low;
-			line-name = "GPIO_OLDI_RSTn";
-		};
-
-		p05-hog {
-			/* P05 - HDMI_LS_OE */
-			gpio-hog;
-			gpios = <5 GPIO_ACTIVE_HIGH>;
-			output-high;
-			line-name = "HDMI_LS_OE";
-		};
-	};
-
-	sii9022: bridge-hdmi@3b {
-		compatible = "sil,sii9022";
-		reg = <0x3b>;
-		interrupt-parent = <&exp2>;
-		interrupts = <13 IRQ_TYPE_EDGE_FALLING>;
-		#sound-dai-cells = <0>;
-		sil,i2s-data-lanes = < 0 >;
-
-		hdmi_tx_ports: ports {
-			#address-cells = <1>;
-			#size-cells = <0>;
-
-			/*
-			 * HDMI can be serviced with 3 potential VPs -
-			 * (DSS0 VP1 / DSS1 VP0 / DSS1 VP1).
-			 * For now, we will service it with DSS1 VP0.
-			 */
-			port@0 {
-				reg = <0>;
-
-				sii9022_in: endpoint {
-					remote-endpoint = <&dss1_dpi0_out>;
-				};
-			};
-
-			port@1 {
-				reg = <1>;
-
-				sii9022_out: endpoint {
-					remote-endpoint = <&hdmi_connector_in>;
-				};
-			};
-		};
-	};
-
-	dsi_edp_bridge: dsi-edp-bridge@2c {
-		compatible = "ti,sn65dsi86";
-		reg = <0x2c>;
-
-		clock-names = "refclk";
-		clocks = <&edp0_refclk>;
-
-		enable-gpios = <&exp2 1 GPIO_ACTIVE_HIGH>;
-
-		interrupt-parent = <&exp2>;
-		interrupts = <11 IRQ_TYPE_EDGE_RISING>;
-
-		vpll-supply = <&vsys_io_1v8>;
-		vccio-supply = <&vsys_io_1v8>;
-		vcca-supply = <&vsys_io_1v2>;
-		vcc-supply = <&vsys_io_1v2>;
-
-		dsi_edp_bridge_ports: ports {
-			#address-cells = <1>;
-			#size-cells = <0>;
-			port@0 {
-				reg = <0>;
-				dp0_in: endpoint {
-					remote-endpoint = <&dsi0_out>;
-				};
-			};
-
-			port@1 {
-				reg = <1>;
-				dp0_out: endpoint {
-					remote-endpoint = <&dp0_connector_in>;
-				};
-			};
-		};
-	};
-};
-
-&main_i2c2 {
-	status = "okay";
-	pinctrl-names = "default";
-	pinctrl-0 = <&main_i2c2_pins_default>;
-	clock-frequency = <400000>;
-
-	pca9543_0: i2c-mux@70 {
-		compatible = "nxp,pca9543";
-		#address-cells = <1>;
-		#size-cells = <0>;
-		reg = <0x70>;
-	};
-
-	pca9543_1: i2c-mux@71 {
-		compatible = "nxp,pca9543";
-		#address-cells = <1>;
-		#size-cells = <0>;
-		reg = <0x71>;
-	};
-};
-
-&ospi0 {
-	pinctrl-names = "default";
-	pinctrl-0 = <&ospi0_pins_default>;
+	pinctrl-0 = <&evm_spi0_pins_default>;
 	status = "okay";
 
 	flash@0 {
 		compatible = "jedec,spi-nor";
-		reg = <0x0>;
-		spi-tx-bus-width = <8>;
-		spi-rx-bus-width = <8>;
+		reg = <0>;
 		spi-max-frequency = <25000000>;
-		cdns,tshsl-ns = <60>;
-		cdns,tsd2d-ns = <60>;
-		cdns,tchsh-ns = <60>;
-		cdns,tslch-ns = <60>;
-		cdns,read-delay = <4>;
-		cdns,phy-mode;
-		bootph-all;
-
-		partitions {
-			compatible = "fixed-partitions";
-			#address-cells = <1>;
-			#size-cells = <1>;
-
-			partition@0 {
-				label = "ospi.tiboot3";
-				reg = <0x00 0x80000>;
-			};
-
-			partition@80000 {
-				label = "ospi.tispl";
-				reg = <0x80000 0x200000>;
-			};
-
-			partition@280000 {
-				label = "ospi.u-boot";
-				reg = <0x280000 0x400000>;
-			};
-
-			partition@680000 {
-				label = "ospi.env";
-				reg = <0x680000 0x40000>;
-			};
-
-			partition@6c0000 {
-				label = "ospi.env.backup";
-				reg = <0x6c0000 0x40000>;
-			};
-
-			partition@800000 {
-				label = "ospi.rootfs";
-				reg = <0x800000 0x37c0000>;
-			};
-
-			partition@3fc0000 {
-				bootph-all;
-				label = "ospi.phypattern";
-				reg = <0x3fc0000 0x40000>;
-			};
-		};
-	};
-
-	ospi0_nand: nand@0 {
-		compatible = "spi-nand";
-		reg = <0x0>;
-		spi-tx-bus-width = <8>;
-		spi-rx-bus-width = <8>;
-		spi-max-frequency = <25000000>;
-		cdns,tshsl-ns = <60>;
-		cdns,tsd2d-ns = <60>;
-		cdns,tchsh-ns = <60>;
-		cdns,tslch-ns = <60>;
-		cdns,read-delay = <2>;
-		#address-cells = <1>;
-		#size-cells = <1>;
-		bootph-all;
-		cdns,phy-mode;
-
-		partitions {
-			compatible = "fixed-partitions";
-			#address-cells = <1>;
-			#size-cells = <1>;
-
-			partition@0 {
-				label = "ospi_nand.tiboot3";
-				reg = <0x0 0x80000>;
-			};
-
-			partition@80000 {
-				label = "ospi_nand.tispl";
-				reg = <0x80000 0x200000>;
-			};
-
-			partition@280000 {
-				label = "ospi_nand.u-boot";
-				reg = <0x280000 0x400000>;
-			};
-
-			partition@680000 {
-				label = "ospi_nand.env";
-				reg = <0x680000 0x40000>;
-			};
-
-			partition@6c0000 {
-				label = "ospi_nand.env.backup";
-				reg = <0x6c0000 0x40000>;
-			};
-
-			partition@2000000 {
-				label = "ospi_nand.rootfs";
-				reg = <0x2000000 0x5fc0000>;
-			};
-
-			partition@7fc0000 {
-				bootph-all;
-				label = "ospi_nand.phypattern";
-				reg = <0x7fc0000 0x40000>;
-			};
-		};
+		vcc-supply = <&vcc_3v3_sys>;
 	};
 };
 
-&sdhci0 {
-	disable-wp;
-	bootph-all;
-	ti,driver-strength-ohm = <50>;
-	status = "okay";
-};
-
-&sdhci1 {
-	/* SD/MMC */
-	vmmc-supply = <&vdd_mmc1>;
-	vqmmc-supply = <&vdd_sd_dv>;
+/* Channel 0 is the DSI connector, 1 and 2 are LVDS, 3 to 6 are the cameras. */
+&main_i2c0 {
 	pinctrl-names = "default";
-	pinctrl-0 = <&main_mmc1_pins_default>;
-	ti,driver-strength-ohm = <50>;
-	disable-wp;
-	status = "okay";
-	bootph-all;
-};
-
-&mailbox0_cluster0 {
+	pinctrl-0 = <&evm_i2c0_pins_default>;
+	clock-frequency = <400000>;
 	status = "okay";
 
-	mbox_wkup_r5_0: mbox-wkup-r5-0 {
-		ti,mbox-rx = <0 0 0>;
-		ti,mbox-tx = <1 0 0>;
+	i2c-mux@70 {
+		compatible = "nxp,pca9548";
+		reg = <0x70>;
+		vdd-supply = <&vcc_3v3_sys>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		i2c@0 {
+			reg = <0>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+		};
+
+		i2c@1 {
+			reg = <1>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			touchscreen@38 {
+				compatible = "edt,edt-ft5406";
+				inhand,optional-touchscreen;
+				reg = <0x38>;
+				pinctrl-names = "default";
+				pinctrl-0 = <&evm_ctp_pins_default>;
+				interrupt-parent = <&main_gpio0>;
+				interrupts = <41 IRQ_TYPE_EDGE_FALLING>;
+				reset-gpios = <&main_gpio0 42 GPIO_ACTIVE_LOW>;
+
+				vcc-supply = <&vcc_3v3_sys>;
+				iovcc-supply = <&vcc_3v3_sys>;
+				touchscreen-size-x = <1024>;
+				touchscreen-size-y = <600>;
+			};
+		};
+
+		i2c@2 {
+			reg = <2>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+		};
+
+		i2c@3 {
+			reg = <3>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+		};
+
+		i2c@4 {
+			reg = <4>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+		};
+
+		i2c@5 {
+			reg = <5>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+		};
+
+		i2c@6 {
+			reg = <6>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+		};
+
+		i2c@7 {
+			reg = <7>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+		};
 	};
 };
 
-&mailbox0_cluster1 {
+&main_i2c1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_i2c1_pins_default>;
+	clock-frequency = <100000>;
 	status = "okay";
 
-	mbox_mcu_r5_0: mbox-mcu-r5-0 {
-		ti,mbox-rx = <0 0 0>;
-		ti,mbox-tx = <1 0 0>;
+	tlv320aic3106: audio-codec@1b {
+		compatible = "ti,tlv320aic3106";
+		reg = <0x1b>;
+		#sound-dai-cells = <0>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&evm_audio_pins_default>;
+		reset-gpios = <&main_gpio0 29 GPIO_ACTIVE_LOW>;
+		ai3x-micbias-vg = <1>;
+		AVDD-supply = <&vcc_3v3_sys>;
+		IOVDD-supply = <&vcc_3v3_sys>;
+		DRVDD-supply = <&vcc_3v3_sys>;
+		DVDD-supply = <&vcc_1v8>;
 	};
 };
 
-&mailbox0_cluster2 {
+&mcu_i2c0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_mcu_i2c0_pins_default>;
+	clock-frequency = <400000>;
 	status = "okay";
 
-	mbox_c7x_0: mbox-c7x-0 {
-		ti,mbox-rx = <0 0 0>;
-		ti,mbox-tx = <1 0 0>;
+	rtc: rtc@51 {
+		compatible = "nxp,pcf8563";
+		reg = <0x51>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&evm_rtc_int_pins_default>;
+		interrupt-parent = <&main_gpio0>;
+		interrupts = <30 IRQ_TYPE_EDGE_FALLING>;
+		wakeup-source;
 	};
 };
 
-&mailbox0_cluster3 {
+&wkup_rtc0 {
 	status = "okay";
+};
 
-	mbox_main_r5_0: mbox-main-r5-0 {
-		ti,mbox-rx = <0 0 0>;
-		ti,mbox-tx = <1 0 0>;
+&mcasp0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_mcasp0_pins_default>;
+	#sound-dai-cells = <0>;
+	op-mode = <0>;
+	tdm-slots = <2>;
+	serial-dir = <
+		1 2 0 0
+		0 0 0 0
+		0 0 0 0
+		0 0 0 0
+	>;
+	status = "okay";
+};
+
+&ecap0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_bl_pwm_pins_default>;
+	status = "okay";
+};
+
+&dss0 {
+	status = "okay";
+};
+
+&dss0_ports {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	port@0 {
+		reg = <0>;
+
+		dss0_dpi0_out0: endpoint {
+			remote-endpoint = <&oldi0_dss0_in>;
+		};
+	};
+};
+
+&oldi0_dss0 {
+	ti,oldi-io-ctrl = <&dss_oldi_io_ctrl>;
+	status = "okay";
+};
+
+&oldi0_dss0_ports {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	port@0 {
+		reg = <0>;
+
+		oldi0_dss0_in: endpoint {
+			remote-endpoint = <&dss0_dpi0_out0>;
+		};
 	};
 
-	mbox_c7x_1: mbox-c7x-1 {
-		ti,mbox-rx = <2 0 0>;
-		ti,mbox-tx = <3 0 0>;
+	port@1 {
+		reg = <1>;
+
+		oldi0_dss0_out: endpoint {
+			remote-endpoint = <&panel_in>;
+		};
 	};
 };
 
-/* Timers are used by Remoteproc firmware */
-&main_timer0 {
-	status = "reserved";
-};
-
-&main_timer1 {
-	status = "reserved";
-};
-
-&main_timer2 {
-	status = "reserved";
-};
-
-&wkup_r5fss0 {
-	status = "okay";
-};
-
-&wkup_r5fss0_core0 {
-	mboxes = <&mailbox0_cluster0 &mbox_wkup_r5_0>;
-	memory-region = <&wkup_r5fss0_core0_dma_memory_region>,
-			<&wkup_r5fss0_core0_memory_region>;
-	ti,rproc-attach-only;
-};
-
-&mcu_r5fss0 {
-	status = "okay";
-};
-
-&mcu_r5fss0_core0 {
-	mboxes = <&mailbox0_cluster1 &mbox_mcu_r5_0>;
-	memory-region = <&mcu_r5fss0_core0_dma_memory_region>,
-			<&mcu_r5fss0_core0_memory_region>;
-};
-
-&main_r5fss0 {
-	status = "okay";
-};
-
-&main_r5fss0_core0 {
-	mboxes = <&mailbox0_cluster3 &mbox_main_r5_0>;
-	memory-region = <&main_r5fss0_core0_dma_memory_region>,
-			<&main_r5fss0_core0_memory_region>;
-};
-
-&c7x_0 {
-	mboxes = <&mailbox0_cluster2 &mbox_c7x_0>;
-	memory-region = <&c7x_0_dma_memory_region>,
-			<&c7x_0_memory_region>;
-	status = "okay";
-};
-
-&c7x_1 {
-	mboxes = <&mailbox0_cluster3 &mbox_c7x_1>;
-	memory-region = <&c7x_1_dma_memory_region>,
-			<&c7x_1_memory_region>;
-	status = "okay";
-};
-
+/* The first SerDes carries USB 3.0, the second one PCIe for the M.2 slot. */
 &serdes_ln_ctrl {
 	idle-states = <J722S_SERDES0_LANE0_USB>,
 		      <J722S_SERDES1_LANE0_PCIE0_LANE0>;
@@ -1135,6 +946,7 @@
 
 &serdes0 {
 	status = "okay";
+
 	serdes0_usb_link: phy@0 {
 		reg = <0>;
 		cdns,num-lanes = <1>;
@@ -1150,6 +962,7 @@
 
 &serdes1 {
 	status = "okay";
+
 	serdes1_pcie_link: phy@0 {
 		reg = <0>;
 		cdns,num-lanes = <1>;
@@ -1160,29 +973,28 @@
 };
 
 &pcie0_rc {
-	reset-gpios = <&exp1 18 GPIO_ACTIVE_HIGH>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_pcie0_pins_default>, <&evm_pcie_rst_pins_default>;
+	reset-gpios = <&mcu_gpio0 23 GPIO_ACTIVE_HIGH>;
 	phys = <&serdes1_pcie_link>;
 	phy-names = "pcie-phy";
 	status = "okay";
 };
 
 &usbss0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&evm_usb0_pins_default>;
 	ti,vbus-divider;
 	status = "okay";
 };
 
 &usb0 {
-	dr_mode = "otg";
-	usb-role-switch;
-};
-
-&usb0_phy_ctrl {
-	bootph-all;
+	dr_mode = "host";
 };
 
 &usbss1 {
 	pinctrl-names = "default";
-	pinctrl-0 = <&main_usb1_pins_default>;
+	pinctrl-0 = <&evm_usb1_pins_default>;
 	ti,vbus-divider;
 	status = "okay";
 };
@@ -1192,145 +1004,59 @@
 	maximum-speed = "super-speed";
 	phys = <&serdes0_usb_link>;
 	phy-names = "cdns3,usb3-phy";
-};
-
-&mcasp1 {
-	status = "okay";
-	#sound-dai-cells = <0>;
-	pinctrl-names = "default";
-	pinctrl-0 = <&main_mcasp1_pins_default>;
-	op-mode = <0>; /* MCASP_IIS_MODE */
-	tdm-slots = <2>;
-	serial-dir = < /* 0: INACTIVE, 1: TX, 2: RX */
-	       1 0 2 0
-	       0 0 0 0
-	       0 0 0 0
-	       0 0 0 0
-	>;
-};
-
-&mcu_mcan0 {
-	pinctrl-names = "default";
-	pinctrl-0 = <&mcu_mcan0_pins_default>;
-	phys = <&transceiver0>;
 	status = "okay";
 };
 
-&mcu_mcan1 {
-	pinctrl-names = "default";
-	pinctrl-0 = <&mcu_mcan1_pins_default>;
-	phys = <&transceiver1>;
-	status = "okay";
+/* Used by firmware of the Cortex-R5F cores */
+&main_timer0 {
+	status = "reserved";
 };
 
-&main_mcan0 {
-	pinctrl-names = "default";
-	pinctrl-0 = <&main_mcan0_pins_default>;
-	phys = <&transceiver2>;
-	status = "okay";
+&main_timer1 {
+	status = "reserved";
 };
 
-&mcu_gpio0 {
-	status = "okay";
+&main_timer2 {
+	status = "reserved";
 };
 
-&mcu_i2c0 {
-	pinctrl-names = "default";
-	pinctrl-0 = <&mcu_i2c0_pins_default>;
-	clock-frequency = <400000>;
-	status = "okay";
-};
-
-&dphy_tx0 {
-	status = "okay";
-};
-
-&dsi0 {
+&mailbox0_cluster1 {
 	status = "okay";
 
-	ports {
-		#address-cells = <1>;
-		#size-cells = <0>;
-
-		port@0 {
-			reg = <0>;
-
-			dsi0_out: endpoint {
-				remote-endpoint = <&dp0_in>;
-			};
-		};
-
-		port@1 {
-			reg = <1>;
-
-			dsi0_in: endpoint {
-				remote-endpoint = <&dss1_dpi1_out>;
-			};
-		};
+	mbox_mcu_r5_0: mbox-mcu-r5-0 {
+		ti,mbox-rx = <0 0 0>;
+		ti,mbox-tx = <1 0 0>;
 	};
 };
 
-&dss1 {
+&mailbox0_cluster3 {
 	status = "okay";
-	pinctrl-names = "default";
-	pinctrl-0 = <&main_dpi_pins_default>;
 
-	clocks = <&k3_clks 232 8>,
-		 <&k3_clks 232 0>,
-		 <&k3_clks 232 4>;
-
-	assigned-clocks = <&k3_clks 241 0>,	/* DSS1-VP0 */
-			  <&k3_clks 240 0>,	/* DSS1-VP1 */
-			  <&k3_clks 245 0>;	/* DPI Output */
-
-	assigned-clock-parents = <&k3_clks 241 2>,	/* PLL 17 HDMI */
-				 <&k3_clks 240 1>,	/* PLL 18 DSI */
-				 <&k3_clks 245 2>;	/* DSS1-DPI0 */
-};
-
-&dss1_ports {
-	/* DSS1-VP0: DPI/HDMI Output */
-	port@0 {
-		reg = <0>;
-
-		dss1_dpi0_out: endpoint {
-			remote-endpoint = <&sii9022_in>;
-		};
-	};
-
-	/* DSS1-VP1: DSI Output */
-	port@1 {
-		reg = <1>;
-
-		dss1_dpi1_out: endpoint {
-			remote-endpoint = <&dsi0_in>;
-		};
+	mbox_main_r5_0: mbox-main-r5-0 {
+		ti,mbox-rx = <0 0 0>;
+		ti,mbox-tx = <1 0 0>;
 	};
 };
 
-&mcu_rti0 {
-	assigned-clock-parents = <&k3_clks 131 4>;
+&mcu_r5fss0 {
+	status = "okay";
 };
 
-&main_rti0 {
-	assigned-clock-parents = <&k3_clks 125 4>;
+&mcu_r5fss0_core0 {
+	mboxes = <&mailbox0_cluster1 &mbox_mcu_r5_0>;
+	memory-region = <&mcu_r5fss0_core0_dma_memory_region>,
+			<&mcu_r5fss0_core0_memory_region>,
+			<&mcu_r5fss0_core0_upper_memory_region>;
+	status = "okay";
 };
 
-&main_rti1 {
-	assigned-clock-parents = <&k3_clks 126 4>;
+&main_r5fss0 {
+	status = "okay";
 };
 
-&main_rti2 {
-	assigned-clock-parents = <&k3_clks 127 4>;
-};
-
-&main_rti3 {
-	assigned-clock-parents = <&k3_clks 128 4>;
-};
-
-&timesync_router {
-	mux-reg-masks-state = <
-		K3_TS_OFFSET(12, 0x0001ffff, 17)
-		>;
+&main_r5fss0_core0 {
+	mboxes = <&mailbox0_cluster3 &mbox_main_r5_0>;
+	memory-region = <&main_r5fss0_core0_dma_memory_region>,
+			<&main_r5fss0_core0_memory_region>;
 	status = "okay";
 };
