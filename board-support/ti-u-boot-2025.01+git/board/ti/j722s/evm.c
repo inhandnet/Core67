@@ -18,6 +18,7 @@
 #include <spl.h>
 #include <asm/arch/k3-ddr.h>
 #include "../common/fdt_ops.h"
+#include "identity.h"
 
 ofnode cadence_qspi_get_subnode(struct udevice *dev)
 {
@@ -68,8 +69,11 @@ static void __maybe_unused detect_enable_spinand(void *blob)
 int ft_board_setup(void *blob, struct bd_info *bd)
 {
 	detect_enable_spinand(blob);
-
+#ifndef CONFIG_XPL_BUILD
+	return som_fixup_identity(blob);
+#else
 	return 0;
+#endif
 }
 #endif
 
@@ -79,6 +83,35 @@ int board_init(void)
 }
 
 #if defined(CONFIG_XPL_BUILD)
+/*
+ * U-Boot reads its boot medium from /chosen. The A53 SPL knows it from the boot
+ * index of the ROM, which later stages cannot read any more.
+ */
+static void som_fixup_boot_device(void *blob)
+{
+	const char *path;
+	int node, ret;
+
+	if (fdt_node_check_compatible(blob, 0, "inhand,core67"))
+		return;
+
+	switch (spl_boot_device()) {
+	case BOOT_DEVICE_MMC1:
+		path = "/bus@f0000/mmc@fa10000";
+		break;
+	case BOOT_DEVICE_MMC2:
+		path = "/bus@f0000/mmc@fa00000";
+		break;
+	default:
+		return;
+	}
+
+	node = fdt_find_or_add_subnode(blob, 0, "chosen");
+	ret = node < 0 ? node : fdt_setprop_string(blob, node, "u-boot,spl-boot-device", path);
+	if (ret < 0)
+		printf("Cannot record the boot medium: %d\n", ret);
+}
+
 void spl_perform_fixups(struct spl_image_info *spl_image)
 {
 	if (IS_ENABLED(CONFIG_K3_DDRSS)) {
@@ -89,6 +122,8 @@ void spl_perform_fixups(struct spl_image_info *spl_image)
 	}
 
 	detect_enable_spinand(spl_image->fdt_addr);
+	if (IS_ENABLED(CONFIG_ARM64))
+		som_fixup_boot_device(spl_image->fdt_addr);
 }
 #endif
 
@@ -96,7 +131,11 @@ void spl_perform_fixups(struct spl_image_info *spl_image)
 int board_late_init(void)
 {
 	ti_set_fdt_env(NULL, NULL);
+#if defined(CONFIG_OF_BOARD_SETUP) && !defined(CONFIG_XPL_BUILD)
+	return som_read_identity();
+#else
 	return 0;
+#endif
 }
 #endif
 
