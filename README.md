@@ -384,6 +384,8 @@ An empty slot or a data card does not affect eMMC boot. If the installer signatu
 
 Use this method when the eMMC is empty or its loader does not check the SD card. The module sets the boot mode, so there is no jumper. The ROM tries the eMMC first and starts from the SD card when the eMMC has no loader.
 
+If the eMMC loader stops before checking the SD card, the serial console may stay silent even with the card inserted. Disconnect power, check the module revision and contact support for its SD recovery procedure. Skip the erase command below in this situation.
+
 > **Warning:** Write and check the SDFLASH card before step 1. Without a loader in the eMMC, the board starts only from that card. Confirm the card is suitable for this module before erasing a working loader.
 
 1. If other firmware is installed, back up your data and erase its loader from the running system. Check with `lsblk` that `mmcblk0` is the eMMC. After this command the board starts only from the card:
