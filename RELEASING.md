@@ -6,12 +6,18 @@ GitHub Actions builds every release from source. Only the release owner can crea
 
 1. Merge the changes into `master` through a pull request and wait for all checks to pass.
 2. Optional: run **Actions → Release image → Run workflow** with the new version. This builds and checks a candidate without creating a release.
-3. Create an annotated tag on the approved `master` commit:
+3. Test the candidate on the board and review its results. Once publication is approved, set `VERSION` to the approved release version and `COMMIT` to the reviewed full commit ID. Stop if the tag exists locally or remotely. Pushing an annotated version tag triggers publication.
 
    ```bash
+   set -eu
+   : "${VERSION:?set the approved version}" "${COMMIT:?set the approved commit}"
    git fetch origin master --tags
-   git tag -a V1.0.1 origin/master -m "V1.0.1"
-   git push origin V1.0.1
+   test "$(git rev-parse origin/master)" = "$COMMIT"
+   remote_tag=$(git ls-remote --tags origin "refs/tags/$VERSION")
+   test -z "$remote_tag"
+   if git show-ref --verify --quiet "refs/tags/$VERSION"; then exit 1; fi
+   git tag -a "$VERSION" "$COMMIT" -m "$VERSION"
+   git push origin "refs/tags/$VERSION"
    ```
 
 4. The tag starts **Release image**. It compiles the SDK, checks the images, generates both changelogs, uploads everything to a draft and compares the checksums. It then publishes the release automatically.

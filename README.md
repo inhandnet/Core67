@@ -409,6 +409,12 @@ The installer reports the model as `InHand Core67 (core only)` because it uses o
 
 ### 5.6 Migrate from an Older Loader
 
+For boards running U-Boot 2026.01, back up your data and use the SDFLASH
+installer in section 5.4 to switch to the J722S SDK. Both loaders use the
+same `1.0.0` suffix. An A/B update with the same signing key and loader
+version skips the loader. After removing the card, check for
+`U-Boot 2025.01-core67-1.0.0` and `6.12.57-core67` during the eMMC boot.
+
 If an older loader reports `installer boot required`, check `Kernel command line` on the serial console. The installer normally accepts only `som.flasher=1`. For an approved migration, set `SDFLASH_LEGACY_PREFIX` to the part before `.flasher=1` in the older argument, rebuild, then unset it.
 
 > **Warning:** An older loader may erase the eMMC as soon as the board starts with this card inserted.
