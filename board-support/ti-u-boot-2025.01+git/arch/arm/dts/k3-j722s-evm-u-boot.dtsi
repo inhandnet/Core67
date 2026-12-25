@@ -28,3 +28,12 @@
 &main_bcdma {
 	bootph-pre-ram;
 };
+
+/* MMC-only SPL. Do not retain the disabled CPSW subtree for early boot. */
+&cpsw_port1 {
+	/delete-property/ bootph-all;
+};
+
+&cpsw3g_mdio {
+	/delete-property/ bootph-all;
+};
