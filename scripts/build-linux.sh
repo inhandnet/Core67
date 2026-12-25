@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 cd "$(dirname "$0")/.."
-src="$PWD/board-support/ti-linux-kernel-6.18.38+git-ti-rt"
+src="$PWD/board-support/ti-linux-kernel-6.12.57+git-ti"
 out=$(realpath -m "${OUT:-$PWD/out}")/linux
 export KBUILD_BUILD_USER=builder KBUILD_BUILD_HOST=local KBUILD_BUILD_VERSION=1
 export KBUILD_BUILD_TIMESTAMP="$(date -u -d "@${SOURCE_DATE_EPOCH:-1767225600}" '+%a %b %d %T UTC %Y')"

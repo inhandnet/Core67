@@ -97,7 +97,7 @@ def check(tree, installer=False):
     require(status(bus + "/watchdog@e000000"), "okay", "watchdog0 status")
     require(cells(bus + "/watchdog@e000000", "assigned-clock-parents")[1:], [125, 4], "watchdog0 clock")
     for name in ("watchdog@e010000", "watchdog@e020000", "watchdog@e030000", "watchdog@e0f0000",
-                 "gpu@fd80000", "video-codec@30210000", "jpeg-encoder@fd20000"):
+                 "gpu@fd80000", "video-codec@30210000", "e5010@fd20000"):
         switched(f"{bus}/{name}", False)
     pmic_bus = bus + "/bus@b00000/i2c@2b200000"
     require(status(pmic_bus), "okay", "PMIC bus status")
