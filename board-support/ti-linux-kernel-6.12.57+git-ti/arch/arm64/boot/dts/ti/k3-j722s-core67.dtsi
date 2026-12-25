@@ -49,7 +49,7 @@
 			no-map;
 		};
 
-		/* The stacks of the device manager are outside of the range above. */
+		/* Keep the former device manager stack area out of the MCU pool. */
 		wkup_r5fss0_core0_stack_region: memory@a13f0000 {
 			reg = <0x00 0xa13f0000 0x00 0x10000>;
 			no-map;

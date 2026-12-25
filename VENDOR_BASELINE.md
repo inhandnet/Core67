@@ -70,11 +70,14 @@ The bank starts at `0x80000000`. The EVM device tree reserves the following fixe
 | TF-A | `0x80000000` to `0x8007ffff` | 512 KiB |
 | OP-TEE | `0x9e800000` to `0x9fffffff` | 24 MiB, including 4 MiB shared |
 | TI device manager | `0xa0000000` to `0xa0ffffff` | 16 MiB |
-| MCU R5F | `0xa1000000` to `0xa13effff` and `0xa1400000` to `0xa1ffffff` | 16 MiB minus the 64 KiB stack area |
-| Device manager stacks | `0xa13f0000` to `0xa13fffff` | 64 KiB |
+| MCU R5F | `0xa1000000` to `0xa13effff` and `0xa1400000` to `0xa1ffffff` | 16 MiB minus the 64 KiB reserved area |
+| Core67 guard area (former device manager stacks) | `0xa13f0000` to `0xa13fffff` | 64 KiB |
 | MAIN R5F | `0xa2000000` to `0xa2ffffff` | 16 MiB |
 | Shared by MCU and MAIN R5F | `0xa5000000` to `0xa6bfffff` | 28 MiB |
 
+The J722S 11.02.02.05 device manager ELF places its stacks at
+`0xa0ffac00` through `0xa0ffffff`. The 64 KiB area in the MCU address
+range remains reserved independently of the device manager's ELF layout.
 The first MiB in each application R5F range is for DMA. Keep firmware load
 segments out of the DMA and device manager ranges. See the
 [real-time core guide](README.md#101-run-firmware-on-a-real-time-core).

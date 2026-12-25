@@ -615,7 +615,7 @@ Two Cortex-R5F cores are free for your firmware. Build it with the TI MCU+ SDK f
 | MCU R5F | `79000000.r5f` | `j722s-mcu-r5f0_0-fw` | `0xa1100000` to `0xa13effff` and `0xa1400000` to `0xa1ffffff` |
 | MAIN R5F | `78400000.r5f` | `j722s-main-r5f0_0-fw` | `0xa2100000` to `0xa2ffffff` |
 
-Linux reserves the first MiB of each core’s DDR area at `0xa1000000` and `0xa2000000` for DMA. The cores share 28 MiB from `0xa5000000` through `0xa6bfffff`. The TI device manager runs on `78000000.r5f` and uses `0xa13f0000` through `0xa13fffff` for its stacks. Leave that 64 KiB range and the device manager core untouched.
+Linux reserves the first MiB of each core’s DDR area at `0xa1000000` and `0xa2000000` for DMA. The cores share 28 MiB from `0xa5000000` through `0xa6bfffff`. The TI device manager runs on `78000000.r5f` and its ELF places the stacks at `0xa0ffac00` through `0xa0ffffff`. Leave the device manager core and the separate 64 KiB reserved area at `0xa13f0000` through `0xa13fffff` untouched.
 
 > **Warning** — Check each DDR load segment against the table, including its end address. Runtime writes outside the allocated ranges can corrupt other firmware or Linux.
 

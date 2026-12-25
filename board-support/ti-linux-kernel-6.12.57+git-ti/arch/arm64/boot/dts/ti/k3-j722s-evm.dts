@@ -204,9 +204,8 @@
 };
 
 /*
- * Memory of the two Cortex-R5F cores for applications, as in the TI SDK. The
- * range of the first core leaves out the stacks of the device manager, so that
- * remoteproc rejects firmware that would overwrite them.
+ * Leave the 64 KiB Core67 guard area out of the first application core's
+ * memory so remoteproc cannot load a firmware segment there.
  */
 &reserved_memory {
 	mcu_r5fss0_core0_dma_memory_region: memory@a1000000 {

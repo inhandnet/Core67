@@ -611,7 +611,7 @@ J1.37（GPIO0_29）和 J1.39（GPIO0_30）分别兼作 BOOTMODE14、BOOTMODE15�
 | MCU R5F | `79000000.r5f` | `j722s-mcu-r5f0_0-fw` | `0xa1100000` 至 `0xa13effff` 和 `0xa1400000` 至 `0xa1ffffff` |
 | MAIN R5F | `78400000.r5f` | `j722s-main-r5f0_0-fw` | `0xa2100000` 至 `0xa2ffffff` |
 
-Linux 在 `0xa1000000` 和 `0xa2000000` 处各预留 1 MiB 供 DMA 使用。两核共享 `0xa5000000` 至 `0xa6bfffff` 的 28 MiB。TI 设备管理固件在 `78000000.r5f` 上运行，使用 `0xa13f0000` 至 `0xa13fffff` 的 64 KiB 作为栈。请勿占用这段地址或更改该核。
+Linux 在 `0xa1000000` 和 `0xa2000000` 处各预留 1 MiB 供 DMA 使用。两核共享 `0xa5000000` 至 `0xa6bfffff` 的 28 MiB。TI 设备管理固件在 `78000000.r5f` 上运行，本版 ELF 中的栈位于 `0xa0ffac00` 至 `0xa0ffffff`。请勿更改该核。MCU 地址范围内另有一段 64 KiB 预留区（`0xa13f0000` 至 `0xa13fffff`），请勿占用。
 
 > **警告**　请对照上表核对 DDR 中每个装载段的起止地址。运行期间越界写入会破坏其他固件或 Linux。
 

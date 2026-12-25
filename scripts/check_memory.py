@@ -79,6 +79,9 @@ def check_dm(trees, firmware):
             if "no-map" in subprocess.check_output(["fdtget", "-p", trees / name, path], text=True).split():
                 cell = [int(v, 16) for v in get(trees / name, path, "reg", "x").split()]
                 ranges.append((cell[1], cell[1] + cell[3]))
+        # Preserve the Core67 guard area independently of DM segment placement.
+        # The current J722S DM stacks fit inside its main allocation.
+        need((0xa13f0000, 0xa1400000) in ranges, f"{name} missing MCU guard area")
         for start, end in used:
             need(any(a <= start and end <= b for a, b in ranges),
                  f"{name} does not reserve device manager memory {start:#x}-{end:#x}")
