@@ -55,7 +55,7 @@ def check_dt(tree):
 def check_ddr(tree):
     """The register table in the tree of the R5 SPL is the pinned one of this module."""
     values = dict(re.findall(r"^#define (DDRSS_\w+) (\w+)$", DDR.read_text(), re.M))
-    node = "/memory-controller@f300000"
+    node = "/bus@f0000/memory-controller@f300000"
     for part in ("CTL", "PI", "PHY"):
         rows = sorted((int(m[1]), int(v, 0)) for k, v in values.items()
                       if (m := re.fullmatch(rf"DDRSS_{part}_(\d+)_DATA", k)))
