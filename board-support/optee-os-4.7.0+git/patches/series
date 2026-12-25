@@ -1,0 +1,4 @@
+CVE-2026-33317-1.patch -p1
+CVE-2026-33317-2.patch -p1
+CVE-2026-33317-3.patch -p1
+CVE-2026-33662.patch -p1

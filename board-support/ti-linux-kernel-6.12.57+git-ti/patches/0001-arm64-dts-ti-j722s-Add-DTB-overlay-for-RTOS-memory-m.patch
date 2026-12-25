@@ -1,0 +1,306 @@
+From a7b58b9cdbedb1e7441fe79781ebfe496e2bc66f Mon Sep 17 00:00:00 2001
+From: Rahul T R <r-ravikumar@ti.com>
+Date: Tue, 18 Oct 2022 10:40:25 -0500
+Subject: [PATCH] arm64: dts: ti: j722s: Add DTB overlay for RTOS memory map
+
+vision-apps.dtbo also disables capture and display related
+peripherals from Linux so that it can be used by RTOS
+
+Upstream-Status: Inappropriate [customization for edgeai]
+
+Signed-off-by: Rahul T R <r-ravikumar@ti.com>
+Signed-off-by: Shreyash Sinha <s-sinha@ti.com>
+---
+ arch/arm64/boot/dts/ti/Makefile               |   3 +
+ .../dts/ti/k3-j722s-disable-ethfw-memory.dtso |  17 ++
+ .../boot/dts/ti/k3-j722s-edgeai-apps.dtso     |  11 ++
+ .../boot/dts/ti/k3-j722s-rtos-memory-map.dtsi | 178 ++++++++++++++++++
+ .../boot/dts/ti/k3-j722s-vision-apps.dtso     |  35 ++++
+ 5 files changed, 244 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/ti/k3-j722s-disable-ethfw-memory.dtso
+ create mode 100644 arch/arm64/boot/dts/ti/k3-j722s-edgeai-apps.dtso
+ create mode 100644 arch/arm64/boot/dts/ti/k3-j722s-rtos-memory-map.dtsi
+ create mode 100644 arch/arm64/boot/dts/ti/k3-j722s-vision-apps.dtso
+
+diff --git a/arch/arm64/boot/dts/ti/Makefile b/arch/arm64/boot/dts/ti/Makefile
+index bcc76971c50d..9472e906c03a 100644
+--- a/arch/arm64/boot/dts/ti/Makefile
++++ b/arch/arm64/boot/dts/ti/Makefile
+@@ -217,6 +217,9 @@ dtb-$(CONFIG_ARCH_K3) += k3-j722s-evm-fpdlink-iv-fusion.dtbo
+ dtb-$(CONFIG_ARCH_K3) += k3-j722s-evm-microtips-mf101hie-panel.dtbo
+ dtb-$(CONFIG_ARCH_K3) += k3-j722s-evm-pwm.dtbo
+ dtb-$(CONFIG_ARCH_K3) += k3-j722s-evm-v3link-fusion.dtbo
++dtb-$(CONFIG_ARCH_K3) += k3-j722s-vision-apps.dtbo
++dtb-$(CONFIG_ARCH_K3) += k3-j722s-edgeai-apps.dtbo
++dtb-$(CONFIG_ARCH_K3) += k3-j722s-disable-ethfw-memory.dtbo
+ 
+ # Boards with J784s4 SoC
+ dtb-$(CONFIG_ARCH_K3) += k3-am69-sk.dtb
+diff --git a/arch/arm64/boot/dts/ti/k3-j722s-disable-ethfw-memory.dtso b/arch/arm64/boot/dts/ti/k3-j722s-disable-ethfw-memory.dtso
+new file mode 100644
+index 000000000000..fcf7174bbb7a
+--- /dev/null
++++ b/arch/arm64/boot/dts/ti/k3-j722s-disable-ethfw-memory.dtso
+@@ -0,0 +1,17 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * vision-apps: device-tree overlay
++ *
++ * Copyright (C) 2026 Texas Instruments Incorporated - http://www.ti.com/
++ */
++
++/dts-v1/;
++/plugin/;
++
++&main_r5fss0_core0_shared_memory_queue_region {
++	status = "disabled";
++};
++
++&main_r5fss0_core0_shared_memory_bufpool_region {
++	status = "disabled";
++};
+diff --git a/arch/arm64/boot/dts/ti/k3-j722s-edgeai-apps.dtso b/arch/arm64/boot/dts/ti/k3-j722s-edgeai-apps.dtso
+new file mode 100644
+index 000000000000..44e7b6e7d72e
+--- /dev/null
++++ b/arch/arm64/boot/dts/ti/k3-j722s-edgeai-apps.dtso
+@@ -0,0 +1,11 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * vision-apps: device-tree overlay
++ *
++ * Copyright (C) 2019 - 2021 Texas Instruments Incorporated - http://www.ti.com/
++ */
++
++/dts-v1/;
++/plugin/;
++
++#include "k3-j722s-rtos-memory-map.dtsi"
+diff --git a/arch/arm64/boot/dts/ti/k3-j722s-rtos-memory-map.dtsi b/arch/arm64/boot/dts/ti/k3-j722s-rtos-memory-map.dtsi
+new file mode 100644
+index 000000000000..9689cf70dc02
+--- /dev/null
++++ b/arch/arm64/boot/dts/ti/k3-j722s-rtos-memory-map.dtsi
+@@ -0,0 +1,178 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Vision-apps: device-tree overlay
++ *
++ * Copyright (C) 2019 Texas Instruments Incorporated - http://www.ti.com/
++ */
++
++#include <dt-bindings/soc/ti,sci_pm_domain.h>
++
++&wkup_r5fss0_core0_memory_region {
++	status = "disabled";
++};
++
++&wkup_r5fss0_core0_dma_memory_region {
++	status = "disabled";
++};
++
++&mcu_r5fss0_core0_memory_region {
++	status = "disabled";
++};
++
++&mcu_r5fss0_core0_dma_memory_region {
++	status = "disabled";
++};
++
++&main_r5fss0_core0_dma_memory_region {
++	status = "disabled";
++};
++
++&main_r5fss0_core0_memory_region {
++	status = "disabled";
++};
++
++&c7x_0_dma_memory_region {
++	status = "disabled";
++};
++
++&c7x_0_memory_region {
++	status = "disabled";
++};
++
++&c7x_1_dma_memory_region {
++	status = "disabled";
++};
++
++&c7x_1_memory_region {
++	status = "disabled";
++};
++
++&rtos_ipc_memory_region {
++	status = "disabled";
++};
++
++&reserved_memory {
++	#address-cells = <2>;
++	#size-cells = <2>;
++
++	vision_apps_wkup_r5fss0_core0_dma_memory_region: vision-apps-r5f-dma-memory@a0000000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xa0000000 0x00 0x00100000>;
++		no-map;
++	};
++	vision_apps_wkup_r5fss0_core0_memory_region: vision-apps-r5f-memory@a0100000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xa0100000 0x00 0x00f00000>;
++		no-map;
++	};
++	vision_apps_mcu_r5fss0_core0_dma_memory_region: vision-apps-r5f-dma-memory@a1000000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xa1000000 0x00 0x00100000>;
++		no-map;
++	};
++	vision_apps_mcu_r5fss0_core0_memory_region: vision-apps-r5f-memory@a1100000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xa1100000 0x00 0x00f00000>;
++		no-map;
++	};
++	vision_apps_main_r5fss0_core0_dma_memory_region: vision-apps-r5f-dma-memory@a2000000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xa2000000 0x00 0x00100000>;
++		no-map;
++	};
++	vision_apps_main_r5fss0_core0_memory_region: vision-apps-r5f-memory@a2100000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xa2100000 0x00 0x01f00000>;
++		no-map;
++	};
++	vision_apps_rtos_ipc_memory_region: vision-apps-rtos-ipc-memory-region@a5000000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xa5000000 0x00 0x01000000>;
++		no-map;
++	};
++	vision_apps_memory_region: vision-apps-dma-memory@a6000000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xa6000000 0x00 0x01c40000>;
++		no-map;
++	};
++	vision_apps_c71_0_dma_memory_region: vision-apps-c71-dma-memory@ad000000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xad000000 0x00 0x00100000>;
++		no-map;
++	};
++	vision_apps_c71_0_memory_region: vision-apps-c71_0-memory@ad100000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xad100000 0x00 0x03f00000>;
++		no-map;
++	};
++	vision_apps_c71_1_dma_memory_region: vision-apps-c71_1-dma-memory@b1000000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xb1000000 0x00 0x00100000>;
++		no-map;
++	};
++	vision_apps_c71_1_memory_region: vision-apps-c71_1-memory@b1100000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xb1100000 0x00 0x03f00000>;
++		no-map;
++	};
++	vision_apps_core_heaps_lo: vision-apps-core-heap-memory-lo@b5000000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xb5000000 0x00 0x02c00000>;
++		no-map;
++	};
++	vision_apps_main_r5fss0_core0_shared_memory_queue_region: vision-apps-r5f-virtual-eth-queues@b8000000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xb8000000 0x00 0x00200000>;
++		no-map;
++	};
++	vision_apps_main_r5fss0_core0_shared_memory_bufpool_region: vision-apps-r5f-virtual-eth-buffers@b8200000 {
++		compatible = "shared-dma-pool";
++		reg = <0x00 0xb8200000 0x00 0x00e00000>;
++		no-map;
++	};
++	c7x_ddr_heaps_hi: c7x-ddr-heaps-hi@880000000 {
++		compatible = "shared-dma-pool";
++		reg = <0x08 0x80000000 0x00 0x20000000>;
++		no-map;
++	};
++	vision_apps_shared_region: vision_apps_shared-memories {
++		compatible = "dma-heap-carveout";
++		reg = <0x09 0x00000000 0x00 0x20000000>;
++	};
++    linux,cma {
++        status = "disabled";
++    };
++    linux_cma_region: linux-cma-buffers@980000000 {
++        compatible = "shared-dma-pool";
++        reusable;
++        reg = <0x09 0x80000000 0x00 0x38000000>;
++        linux,cma-default;
++    };
++};
++
++&wkup_r5fss0_core0 {
++	memory-region = <&vision_apps_wkup_r5fss0_core0_dma_memory_region>,
++			<&vision_apps_wkup_r5fss0_core0_memory_region>;
++};
++
++&mcu_r5fss0_core0 {
++	memory-region = <&vision_apps_mcu_r5fss0_core0_dma_memory_region>,
++			<&vision_apps_mcu_r5fss0_core0_memory_region>;
++};
++
++&main_r5fss0_core0 {
++	memory-region = <&vision_apps_main_r5fss0_core0_dma_memory_region>,
++			<&vision_apps_main_r5fss0_core0_memory_region>,
++			<&vision_apps_main_r5fss0_core0_shared_memory_queue_region>,
++			<&vision_apps_main_r5fss0_core0_shared_memory_bufpool_region>;
++};
++
++&c7x_0 {
++	memory-region = <&vision_apps_c71_0_dma_memory_region>,
++			<&vision_apps_c71_0_memory_region>;
++};
++
++&c7x_1 {
++	memory-region = <&vision_apps_c71_1_dma_memory_region>,
++			<&vision_apps_c71_1_memory_region>;
++};
+diff --git a/arch/arm64/boot/dts/ti/k3-j722s-vision-apps.dtso b/arch/arm64/boot/dts/ti/k3-j722s-vision-apps.dtso
+new file mode 100644
+index 000000000000..f4b5ad1136aa
+--- /dev/null
++++ b/arch/arm64/boot/dts/ti/k3-j722s-vision-apps.dtso
+@@ -0,0 +1,35 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * vision-apps: device-tree overlay
++ *
++ * Copyright (C) 2019 - 2021 Texas Instruments Incorporated - http://www.ti.com/
++ */
++
++/dts-v1/;
++/plugin/;
++
++#include "k3-j722s-rtos-memory-map.dtsi"
++
++&main_i2c1 {
++    status = "disabled";
++};
++
++&main_i2c2 {
++    status = "disabled";
++};
++
++&dss1 {
++    status = "disabled";
++};
++
++&ti_csi2rx1 {
++    status = "disabled";
++};
++
++&ti_csi2rx2 {
++    status = "disabled";
++};
++
++&ti_csi2rx3 {
++    status = "disabled";
++};
+-- 
+2.34.1
+

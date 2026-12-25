@@ -1,0 +1,3 @@
+0001-arm64-dts-ti-j722s-Add-DTB-overlay-for-RTOS-memory-m.patch
+0001-kernel-j722s-Revert-arm64-dts-ti-k3-j722s-fix-pinctr.patch
+0001-kernel-j722s-Revert-pinctrl-configuration-in-FPDLink.patch
