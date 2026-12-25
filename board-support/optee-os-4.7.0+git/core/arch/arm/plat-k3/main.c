@@ -29,8 +29,12 @@ register_phys_mem_pgdir(MEM_AREA_IO_SEC, SEC_PROXY_DATA_BASE,
 register_phys_mem_pgdir(MEM_AREA_IO_SEC, SEC_PROXY_SCFG_BASE,
 			SEC_PROXY_SCFG_SIZE);
 register_phys_mem_pgdir(MEM_AREA_IO_SEC, SEC_PROXY_RT_BASE, SEC_PROXY_RT_SIZE);
+#ifdef CFG_SOM_DDR_SIZE
+register_ddr(DRAM0_BASE, CFG_SOM_DDR_SIZE);
+#else
 register_ddr(DRAM0_BASE, DRAM0_SIZE);
 register_ddr(DRAM1_BASE, DRAM1_SIZE);
+#endif
 
 void boot_primary_init_intc(void)
 {
