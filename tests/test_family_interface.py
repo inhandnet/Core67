@@ -45,8 +45,9 @@ class FamilyInterface(unittest.TestCase):
             self.assertTrue((ROOT / "scripts" / name).stat().st_mode & 0o100, name)
         for name in ("check-linux.py", "check-uboot.py", "changelog.py", "sdk-security.py"):
             self.assertTrue((ROOT / "scripts" / name).is_file(), name)
-        for name in ("sbin/somctl", "sbin/efuse", "local/sbin/som-setup"):
-            self.assertTrue((ROOT / "filesystem/overlay/usr" / name).is_file(), name)
+        for name in ("bin/tee-key", "sbin/somctl", "sbin/factory-reset", "sbin/efuse", "local/sbin/som-setup"):
+            path = ROOT / "filesystem/overlay/usr" / name
+            self.assertTrue(path.is_file() and path.stat().st_mode & 0o100, name)
 
     def test_shared_files(self):
         """These files equal those of Core62L. Change both repositories, then this list."""
