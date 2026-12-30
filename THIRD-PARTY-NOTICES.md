@@ -36,3 +36,15 @@ This build compiles OP-TEE from source. For an OP-TEE binary distribution
 include the complete Linaro notice in
 [LICENSE](board-support/optee-os-4.7.0+git/LICENSE) and all other applicable
 notices. The TI firmware files and OP-TEE use separate licenses.
+
+## A/B OpenSSL provider
+
+Debian 13 supplies the OP-TEE client packages and the stock OpenSSL
+`pkcs11-provider`. The A/B overlay also contains `pkcs11-tee.so` for ARM64.
+This separate module is built from [Debian pkcs11-provider 1.0-3](https://sources.debian.org/src/pkcs11-provider/1.0-3/)
+with the [local change](filesystem/pkcs11-provider/keep-public-keys-out.patch)
+that keeps external public keys out of the token. Preserve the
+[Debian copyright notice](filesystem/pkcs11-provider/copyright), the
+[Apache-2.0 license](LICENSE) and the change notice when redistributing.
+See the [build notes and checksum](filesystem/pkcs11-provider) for the
+overlay binary. The release package list describes Debian packages only.

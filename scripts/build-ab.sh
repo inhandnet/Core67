@@ -31,7 +31,7 @@ export OUT BASE KEYS POLICY
 POLICY=$(realpath -e "${POLICY:-configs/security.toml}")
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(date +%s)}
 export JOBS=${JOBS:-4} RAUC=${RAUC:-rauc} VER
-export LOADER_VERSION=${LOADER_VERSION:-1.0.0}
+export LOADER_VERSION=${LOADER_VERSION:-1.0.1}
 [[ $VER =~ ^V[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$ && $JOBS =~ ^[1-9][0-9]*$ ]]
 [[ $SOURCE_DATE_EPOCH =~ ^[0-9]+$ && $LOADER_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 [[ "$KEYS/" != "$OUT/"* && "$OUT/" != "$KEYS/"* && "$OUT/" != "$PWD/board-support/"* ]]
@@ -70,6 +70,10 @@ else
         exit 1
     fi
 fi
+# Image-only builds can reuse an existing kernel. Verify the OP-TEE client.
+for setting in CONFIG_TEE=y CONFIG_OPTEE=y CONFIG_HW_RANDOM_OPTEE=y; do
+    grep -Fxq "$setting" "$OUT/linux/.config" || { echo "Missing $setting" >&2; exit 1; }
+done
 python3 -IB scripts/check-linux.py "$OUT/linux/arch/arm64/boot/dts/ti/k3-j722s-evm.dtb" AM6734
 python3 -IB scripts/check-linux.py "$OUT/linux/arch/arm64/boot/dts/ti/k3-j722s-core67.dtb" AM6734 --installer
 python3 -IB scripts/test-ab.py

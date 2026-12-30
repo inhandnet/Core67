@@ -54,6 +54,9 @@ def check(tree, installer=False):
     else:
         expect("/", "model", "InHand Core67 on Core67-EVM")
         expect("/", "compatible", "inhand,core67-evm inhand,core67 ti,j722s")
+    expect("/firmware/optee", "compatible", "linaro,optee-tz")
+    expect("/firmware/optee", "method", "smc")
+    switched("/firmware/optee", True)
     # TF-A, OP-TEE and the device manager run from these ranges.
     ranges = [("tfa@80000000", 0x80000000, 0x80000), ("optee@9e800000", 0x9e800000, 0x1800000),
               ("memory@a0000000", 0xa0000000, 0x100000), ("memory@a0100000", 0xa0100000, 0xf00000),

@@ -594,6 +594,23 @@ static void close_dirh(struct tee_fs_dirfile_dirh **dirh)
 }
 
 #else /*!CFG_REE_FS_INTEGRITY_RPMB*/
+/*
+ * The first object keeps file number 0. Only a clear "not found" counts as
+ * no: after any other error the objects may well be there.
+ */
+static bool ree_fs_has_objects(void)
+{
+	struct tee_fs_dirfile_fileh dfh = { };
+	TEE_Result res = TEE_SUCCESS;
+	int fd = -1;
+
+	res = tee_fs_rpc_open_dfh(OPTEE_RPC_CMD_FS, &dfh, &fd);
+	if (!res)
+		tee_fs_rpc_close(OPTEE_RPC_CMD_FS, fd);
+
+	return res != TEE_ERROR_ITEM_NOT_FOUND;
+}
+
 static TEE_Result open_dirh(struct tee_fs_dirfile_dirh **dirh)
 {
 	TEE_Result res = TEE_SUCCESS;
@@ -622,6 +639,10 @@ static TEE_Result open_dirh(struct tee_fs_dirfile_dirh **dirh)
 				return TEE_ERROR_SECURITY;
 			}
 			DMSG("dirf.db not found, initializing with a non-zero monotonic counter");
+		}
+		if (ree_fs_has_objects()) {
+			EMSG("dirf.db not found, but there are objects");
+			return TEE_ERROR_SECURITY;
 		}
 		return tee_fs_dirfile_open(true, NULL, min_counter,
 					   &ree_dirf_ops, dirh);
